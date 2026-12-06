@@ -13,7 +13,6 @@ import {
   MapPin,
   Plus,
   ShieldCheck,
-  Sparkles,
   Sprout,
   Smartphone,
   Trash2,
@@ -22,12 +21,15 @@ import {
   X,
 } from "lucide-react";
 import logo from "../assets/logo.jpeg";
+import AuthBrandPanel from "../components/AuthBrandPanel";
 import { useLanguage } from "../i18n/LanguageContext";
 import LanguageToggle from "../components/LanguageToggle";
 import ThemeToggle from "../components/ThemeToggle";
 import FirebasePhoneOtp from "../components/FirebasePhoneOtp";
 import { phoneBridge, phonePasswordLogin, phoneBridgeEnabled } from "../services/phoneAccountBridge";
 import { getDistricts } from "../services/droughtService";
+import { getBuiltInDistricts, getModeledDistricts } from "../services/locationService";
+import LocationPicker, { DistrictCombo } from "../components/LocationPicker";
 import { createFarmerFields } from "../services/farmerFieldService";
 import { addRipple } from "../utils/ripple";
 import { supabase } from "../supabase/config";
@@ -94,9 +96,12 @@ export default function Signup() {
   const [farmerForm, setFarmerForm] = useState({
     district: "",
     tehsil: "",
+    city: "",
+    province: "",
     fields: [{ fieldName: "", crop: "", areaAcres: "" }],
   });
-  const [publicForm, setPublicForm] = useState({ district: "", language: lang });
+  const [publicForm, setPublicForm] = useState({ district: "", tehsil: "", city: "", province: "", language: lang });
+  const [districtsLoading, setDistrictsLoading] = useState(true);
   const [adminForm, setAdminForm] = useState({ designation: "", district: "" });
 
   const nameValidation = useMemo(() => (fullName ? localizedNameError(personNameError(fullName), t) : ""), [fullName, t]);
@@ -109,12 +114,22 @@ export default function Signup() {
   const passwordReady = passwordChecks.length && passwordChecks.letter && passwordChecks.number && passwordChecks.match;
 
   useEffect(() => {
-    getDistricts()
-      .then((result) => {
-        const list = Array.isArray(result) ? result : result?.districts || [];
-        setDistricts(list.map((d, i) => ({ id: d.id ?? i, name: d.name || d.district })).filter((d) => d.name));
+    // Districts come from the AgriWatch FastAPI so the saved name matches the
+    // forecast model exactly. If the API is unreachable, fall back to the
+    // official built-in list so nobody is blocked from signing up.
+    // Prefer the 160 districts AgriWatch actually forecasts; fall back to the old list.
+    getModeledDistricts()
+      .then((modeled) => {
+        if (modeled?.length) { setDistricts(modeled); return; }
+        return getDistricts().then((result) => {
+          const list = Array.isArray(result) ? result : result?.districts || [];
+          const clean = list.map((d, i) => ({ id: d.id ?? i, name: d.name || d.district })).filter((d) => d.name);
+          if (!clean.length) throw new Error("empty");
+          setDistricts(clean);
+        });
       })
-      .catch(() => setError(t("errLoadDistricts")));
+      .catch(() => getBuiltInDistricts().then(setDistricts).catch(() => setError(t("errLoadDistricts"))))
+      .finally(() => setDistrictsLoading(false));
   }, [t]);
 
   useEffect(() => {
@@ -334,7 +349,8 @@ export default function Signup() {
           ? toPakistanE164(normalizePakistanLocalPhone(phone))
           : null,
         district,
-        tehsil: role === "farmer" ? farmerForm.tehsil.trim() : null,
+        tehsil: role === "farmer" ? farmerForm.tehsil.trim() : role === "public" ? (publicForm.tehsil.trim() || null) : null,
+        city: role === "farmer" ? (farmerForm.city.trim() || null) : role === "public" ? (publicForm.city.trim() || null) : null,
         crop: role === "farmer" ? farmerForm.fields[0]?.crop || null : null,
         farm_size: role === "farmer" ? `${totalAcres} acres` : null,
         designation: role === "admin" ? adminForm.designation.trim() : null,
@@ -342,8 +358,20 @@ export default function Signup() {
         status,
       };
 
-      const { error: insertError } = await supabase.from("website_signup_requests").insert(payload);
+      let { error: insertError } = await supabase.from("website_signup_requests").insert(payload);
+      // If the optional `city` column has not been added to the database yet,
+      // save the request without it (city is still kept in the user's metadata below).
+      if (insertError && /city/i.test(`${insertError.message} ${insertError.details || ""}`)) {
+        const { city: _city, ...withoutCity } = payload;
+        ({ error: insertError } = await supabase.from("website_signup_requests").insert(withoutCity));
+      }
       if (insertError) throw insertError;
+
+      // Keep the full location on the account too (no database change needed).
+      const loc = role === "farmer" ? farmerForm : role === "public" ? publicForm : { district: adminForm.district };
+      try {
+        await supabase.auth.updateUser({ data: { district: loc.district || null, tehsil: loc.tehsil?.trim() || null, city: loc.city?.trim() || null, province: loc.province || null, forecast_loc_id: loc.loc_id || null } });
+      } catch { /* metadata is a convenience copy; never block sign-up on it */ }
 
       if (role === "farmer") await createFarmerFields(userId, farmerForm.fields);
 
@@ -363,72 +391,36 @@ export default function Signup() {
     }
   }
 
+  const brandSteps = role === "public"
+    ? ["Sign in with email or Google", "Add your name, district and contact number", "Immediate access — no documents or approval"]
+    : ["Create your account with email or a verified phone number", role === "farmer" ? "Add your district, tehsil and farm details" : "Add your office and district details", "Approval by the AgriWatch team, then full access"];
+
   return (
-    <div className={`auth-page ${lang === "ur" ? "i18n-ur" : ""}`}>
-      <div className="auth-orb auth-orb-one" />
-      <div className="auth-orb auth-orb-two" />
+    <div className={`awa-auth ${lang === "ur" ? "i18n-ur" : ""}`}>
+      <AuthBrandPanel mode="signup" steps={brandSteps} highlight={role === "farmer" ? farmerForm.district : role === "public" ? publicForm.district : adminForm.district} />
 
-      <div className="auth-layout">
-        <section dir="ltr" className="hidden lg:flex flex-col justify-between rounded-[2rem] p-10 xl:p-12 auth-visual-panel auth-equal-panel animate-fade-up">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-3">
-              <img src={logo} alt="AgriWatch Pakistan" className="w-12 h-12 rounded-2xl object-cover bg-white shadow-lg" />
+      <main className="awa-main" dir={lang === "ur" ? "rtl" : "ltr"}>
+        <div className="awa-topbar">
+          <Link to="/" className="awa-mobile-logo"><img src={logo} alt="" /><strong>AgriWatch Pakistan</strong></Link>
+          <div className="awa-tools"><ThemeToggle /><LanguageToggle /></div>
+        </div>
+
+        <div className="awa-card awa-card-wide animate-fade-up">
+          <header className="awa-card-head">
+            <p className="awa-eyebrow">{t("signupSecureRegistration")}</p>
+            <h1>
+              {step === "account" ? t("signupHeadingCredentials") : step === "details" ? t("signupHeadingDetails") : step === "emailVerify" ? t("emailVerifyTitle") : step === "phoneBridge" ? t("phoneBridgeTitle") : t("signupHeadingPending")}
+            </h1>
+            {step !== "pending" && <p>{t("signupSubheading")}</p>}
+          </header>
               <div>
-                <p className="font-display text-xl font-semibold text-white">AgriWatch Pakistan</p>
-                <p className="text-xs tracking-[0.18em] uppercase text-white/55">Smart drought resilience</p>
-              </div>
-            </Link>
-
-            <div className="mt-20 max-w-md">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-white/80">
-                <Sparkles size={13} /> Create a verified account
-              </span>
-              <h2 className="font-display text-4xl xl:text-5xl leading-tight font-semibold text-white mt-5">Join the AgriWatch network.</h2>
-              <p className="mt-5 text-white/65 leading-relaxed">
-                {role === "public"
-                  ? "General Public can join using email or Google, then add a name, district and contact number. No documents or admin approval."
-                  : "Create an account with email/password, verify phone ownership using Firebase OTP, or continue with Google."}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {(role === "public"
-              ? ["Email or Google account sign-in", "Full name, district and contact number", "Immediate Public access — no document approval"]
-              : ["Email/password account creation", "Firebase phone OTP verification and Supabase account creation", "Separate access for farmers, public and NDMA"]
-            ).map((item, index) => (
-              <div key={item} className="flex items-center gap-3 rounded-2xl bg-white/[0.07] border border-white/10 px-4 py-3 text-sm text-white/75">
-                <span className="w-7 h-7 rounded-full bg-primary-light/20 flex items-center justify-center text-primary-light font-mono text-xs">0{index + 1}</span>
-                {item}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="auth-form-column" dir={lang === "ur" ? "rtl" : "ltr"}>
-          <div className="auth-form-wrap animate-fade-up animation-delay-100">
-            <div className="auth-form-card auth-equal-card auth-scroll-card">
-              <div className="auth-card-header">
-                <div>
-                  <p className="auth-eyebrow text-xs uppercase tracking-[0.18em] text-primary font-semibold">{t("signupSecureRegistration")}</p>
-                  <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-2">
-                    {step === "account" ? t("signupHeadingCredentials") : step === "details" ? t("signupHeadingDetails") : step === "emailVerify" ? t("emailVerifyTitle") : step === "phoneBridge" ? t("phoneBridgeTitle") : t("signupHeadingPending")}
-                  </h1>
-                  {step !== "pending" && <p className="text-sm text-ink/50 mt-2 max-w-md">{t("signupSubheading")}</p>}
-                </div>
-                <div className="auth-card-tools">
-                  <ThemeToggle />
-                  <LanguageToggle />
-                </div>
-              </div>
-              <div className="auth-card-body-scroll flex-1">
 
               {(step === "account" || step === "details") && <SignupProgress step={step} t={t} />}
 
               {step === "account" && (
                 <>
                   <p className="auth-label mb-2">{t("loginIAmA")}</p>
-                  <div className="grid grid-cols-3 gap-2 mb-5">
+                  <div className="awa-roles">
                     {roles.map(({ key, labelKey, icon: Icon }) => (
                       <button key={key} type="button" onClick={() => {
                         setRole(key);
@@ -540,10 +532,15 @@ export default function Signup() {
                   {role === "farmer" && (
                     <>
                       <SectionTitle icon={MapPin} text={t("signupFarmerDetails")} />
-                      <DistrictField districts={districts} value={farmerForm.district} onChange={(district) => setFarmerForm({ ...farmerForm, district })} label={t("fieldDistrict")} t={t} />
-                      <Field label={t("fieldTehsil")} hint={t("lettersOnly")}>
-                        <input required value={farmerForm.tehsil} onChange={(e) => setFarmerForm({ ...farmerForm, tehsil: sanitizeLettersText(e.target.value) })} placeholder={t("fieldTehsilPlaceholder")} className="form-input" />
-                      </Field>
+                      <LocationPicker
+                        districts={districts}
+                        districtsLoading={districtsLoading}
+                        lang={lang}
+                        requireTehsil
+                        districtLabel={t("fieldDistrict")}
+                        value={{ district: farmerForm.district, tehsil: farmerForm.tehsil, city: farmerForm.city, province: farmerForm.province, loc_id: farmerForm.loc_id || "" }}
+                        onChange={(loc) => { setFarmerForm((f) => ({ ...f, ...loc })); setError(""); }}
+                      />
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-3">
                           <div><p className="auth-label">{t("yourFields")}</p><p className="text-[11px] text-ink/40 mt-0.5">{t("fieldsHelp")}</p></div>
@@ -602,7 +599,14 @@ export default function Signup() {
                   {role === "public" && (
                     <>
                       <SectionTitle icon={MapPin} text={t("signupPublicDetails")} />
-                      <DistrictField districts={districts} value={publicForm.district} onChange={(district) => setPublicForm({ ...publicForm, district })} label={t("fieldDistrict")} t={t} />
+                      <LocationPicker
+                        districts={districts}
+                        districtsLoading={districtsLoading}
+                        lang={lang}
+                        districtLabel={t("fieldDistrict")}
+                        value={{ district: publicForm.district, tehsil: publicForm.tehsil, city: publicForm.city, province: publicForm.province, loc_id: publicForm.loc_id || "" }}
+                        onChange={(loc) => { setPublicForm((f) => ({ ...f, ...loc })); setError(""); }}
+                      />
                       <Field label={t("phoneNumber")} hint="Contact only — no SMS OTP required">
                         <div className="phone-control" dir="ltr">
                           <span className="text-lg">🇵🇰</span>
@@ -630,7 +634,7 @@ export default function Signup() {
                       <Field label={t("fieldDesignation")} hint={t("designationHint")}>
                         <input required value={adminForm.designation} onChange={(e) => setAdminForm({ ...adminForm, designation: sanitizeLettersText(e.target.value) })} placeholder={t("fieldDesignationPlaceholder")} className="form-input" />
                       </Field>
-                      <DistrictField districts={districts} value={adminForm.district} onChange={(district) => setAdminForm({ ...adminForm, district })} label={t("fieldAssignedDistrict")} t={t} />
+                      <DistrictCombo districts={districts} loading={districtsLoading} lang={lang} value={adminForm.district} onChange={(district) => setAdminForm({ ...adminForm, district })} label={t("fieldAssignedDistrict")} />
                     </>
                   )}
 
@@ -657,10 +661,8 @@ export default function Signup() {
                 </div>
               )}
               </div>
-            </div>
-          </div>
-        </section>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
@@ -718,17 +720,6 @@ function Field({ label, hint, children }) {
 
 function SectionTitle({ icon: Icon, text }) {
   return <div className="flex items-center gap-2 pt-1"><div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center"><Icon size={15} className="text-primary" /></div><p className="text-sm font-semibold">{text}</p></div>;
-}
-
-function DistrictField({ districts, value, onChange, label, t }) {
-  return (
-    <Field label={label}>
-      <select required value={value} onChange={(e) => onChange(e.target.value)} className="form-select">
-        <option value="">{t("selectOption")}</option>
-        {districts.map((district) => <option key={district.id} value={district.name}>{district.name}</option>)}
-      </select>
-    </Field>
-  );
 }
 
 function LanguagePreference({ value, onChange, t }) {

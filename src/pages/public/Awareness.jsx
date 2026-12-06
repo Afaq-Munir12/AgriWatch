@@ -158,7 +158,7 @@ export default function Awareness() {
       <main
         className="p-4 sm:p-8 space-y-6 public-page"
         dir={lang === "ur" ? "rtl" : "ltr"}
-      >
+      ><p className="rounded-lg border border-line bg-surface p-3 text-xs text-ink/60">This existing advisory module uses the previous district service, not the V3 monthly forecast. Use the Home dashboard for V3 drought conditions.</p>
         <section className="public-page-hero">
           <div className="public-hero-content">
             <span className="public-hero-eyebrow">{t("awarenessPreparedness")}</span>

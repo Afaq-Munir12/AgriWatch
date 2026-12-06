@@ -33,6 +33,7 @@ const dict = {
 
   // Farmer nav
   navHome: { en: "Home", ur: "ہوم" },
+  navAccuracy: { en: "Forecast accuracy", ur: "پیش گوئی کی درستگی" },
   navCropRecommendations: { en: "Crop Recommendations", ur: "فصل کی تجاویز" },
   navIrrigationScheduler: { en: "Irrigation Scheduler", ur: "آبپاشی شیڈول" },
   navYieldRisk: { en: "Yield Risk", ur: "پیداواری خطرہ" },

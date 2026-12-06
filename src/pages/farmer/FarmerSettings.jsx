@@ -1,3 +1,4 @@
+import PortalForecast from "../../v3/PortalForecast";
 import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
 import ProfileEditor from "../../components/ProfileEditor";
@@ -30,6 +31,7 @@ export default function FarmerSettings() {
             <div><h2>{t("farmerAccountInfo")}</h2><p>{t("farmerAccountInfoSub")}</p></div>
           </div>
           <ProfileEditor role="farmer" className="max-w-none" />
+          <div className="mt-5"><PortalForecast role="farmer" settings /></div>
         </section>
       </main>
     </>

@@ -7,11 +7,11 @@ import {
   Loader2,
   LockKeyhole,
   ShieldCheck,
-  Sparkles,
   Sprout,
   Users2,
 } from "lucide-react";
 import logo from "../assets/logo.jpeg";
+import AuthBrandPanel from "../components/AuthBrandPanel";
 import { useLanguage } from "../i18n/LanguageContext";
 import LanguageToggle from "../components/LanguageToggle";
 import ThemeToggle from "../components/ThemeToggle";
@@ -175,100 +175,71 @@ export default function Login() {
   }
 
   return (
-    <div className={`auth-page ${lang === "ur" ? "i18n-ur" : ""}`}>
-      <div className="auth-orb auth-orb-one" />
-      <div className="auth-orb auth-orb-two" />
-      <div className="auth-layout">
-        <section dir="ltr" className="hidden lg:flex flex-col justify-between rounded-[2rem] p-10 xl:p-12 auth-visual-panel auth-equal-panel animate-fade-up">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-3">
-              <img src={logo} alt="AgriWatch Pakistan" className="w-12 h-12 rounded-2xl object-cover bg-white shadow-lg" />
+    <div className={`awa-auth ${lang === "ur" ? "i18n-ur" : ""}`}>
+      <AuthBrandPanel mode="login" />
+
+      <main className="awa-main" dir={lang === "ur" ? "rtl" : "ltr"}>
+        <div className="awa-topbar">
+          <Link to="/" className="awa-mobile-logo"><img src={logo} alt="" /><strong>AgriWatch Pakistan</strong></Link>
+          <div className="awa-tools"><ThemeToggle /><LanguageToggle /></div>
+        </div>
+
+        <div className="awa-card animate-fade-up">
+          <header className="awa-card-head">
+            <p className="awa-eyebrow">{t("loginWelcomeBack")}</p>
+            <h1>{t("loginHeading")}</h1>
+            <p>{t("loginCredentialSubheading")}</p>
+          </header>
+
+            <p className="auth-label mb-2">{t("loginIAmA")}</p>
+            <div className="awa-roles">
+              {roles.map(({ key, labelKey, icon: Icon }) => (
+                <button key={key} type="button" onClick={() => { setRole(key); setError(""); }} onMouseDown={addRipple} className={`role-choice ${role === key ? "role-choice-active" : ""}`}>
+                  <Icon size={17} /><span>{t(labelKey)}</span>
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handlePasswordLogin} className="space-y-4">
               <div>
-                <p className="font-display text-xl font-semibold text-white">AgriWatch Pakistan</p>
-                <p className="text-xs tracking-[0.18em] uppercase text-white/55">GeoAI drought intelligence</p>
-              </div>
-            </Link>
-            <div className="mt-20 max-w-lg">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-white/80"><Sparkles size={13} /> Secure access</span>
-              <h2 className="font-display text-4xl xl:text-5xl leading-tight font-semibold text-white mt-5">Sign in with your email or phone number and password, or continue with Google.</h2>
-              <p className="mt-5 text-white/65 leading-relaxed">Email uses your password. Phone numbers verified during registration can sign in with their Supabase password.</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {[['Email','Password login'],['Phone','Password after OTP signup']].map(([value,label]) => (
-              <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
-                <p className="font-display text-lg text-white font-semibold">{value}</p>
-                <p className="text-[11px] text-white/55 mt-1">{label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="auth-form-column" dir={lang === "ur" ? "rtl" : "ltr"}>
-          <div className="auth-form-wrap animate-fade-up animation-delay-100">
-            <div className="auth-form-card auth-equal-card auth-login-card">
-              <div className="auth-card-header">
-                <div>
-                  <p className="auth-eyebrow text-xs uppercase tracking-[0.18em] text-primary font-semibold">{t("loginWelcomeBack")}</p>
-                  <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-2">{t("loginHeading")}</h1>
-                  <p className="text-sm text-ink/50 mt-2 max-w-md">{t("loginCredentialSubheading")}</p>
+                <label className="auth-label">{t("authEmailOrPhone")}</label>
+                <div className="relative mt-1.5">
+                  <KeyRound size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
+                  <input value={identifier} onChange={(e) => { setIdentifier(e.target.value); setError(""); }} autoComplete="username" placeholder={t("authEmailPhonePlaceholder")} className="form-input !pl-10" dir="ltr" />
                 </div>
-                <div className="auth-card-tools"><ThemeToggle /><LanguageToggle /></div>
               </div>
-
-              <div className="auth-card-body-scroll flex-1">
-                <p className="auth-label mb-2">{t("loginIAmA")}</p>
-                <div className="grid grid-cols-3 gap-2 mb-5">
-                  {roles.map(({ key, labelKey, icon: Icon }) => (
-                    <button key={key} type="button" onClick={() => { setRole(key); setError(""); }} onMouseDown={addRipple} className={`role-choice ${role === key ? "role-choice-active" : ""}`}>
-                      <Icon size={17} /><span>{t(labelKey)}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <form onSubmit={handlePasswordLogin} className="space-y-4">
-                  <div>
-                    <label className="auth-label">{t("authEmailOrPhone")}</label>
-                    <div className="relative mt-1.5">
-                      <KeyRound size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
-                      <input value={identifier} onChange={(e) => { setIdentifier(e.target.value); setError(""); }} autoComplete="username" placeholder={t("authEmailPhonePlaceholder")} className="form-input !pl-10" dir="ltr" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="auth-label">{t("authPassword")}</label>
-                    <div className="relative mt-1.5">
-                      <LockKeyhole size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
-                      <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete="current-password" placeholder="••••••••" className="form-input !pl-10 !pr-11" dir="ltr" />
-                      <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink" aria-label={showPassword ? t("hidePassword") : t("showPassword")}>
-                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
-                  </div>
-                  {error && <div className="auth-error">{error}</div>}
-                  <button type="submit" disabled={busy || !identifier.trim() || !password} onMouseDown={addRipple} className="btn-animated auth-primary-btn">
-                    {busy ? <Loader2 size={16} className="animate-spin" /> : <LockKeyhole size={16} />}{t("authLoginWithPassword")}
+              <div>
+                <label className="auth-label">{t("authPassword")}</label>
+                <div className="relative mt-1.5">
+                  <LockKeyhole size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
+                  <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete="current-password" placeholder="••••••••" className="form-input !pl-10 !pr-11" dir="ltr" />
+                  <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink" aria-label={showPassword ? t("hidePassword") : t("showPassword")}>
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
-                  <div className="flex justify-end">
-                    <Link to="/forgot-password" className="text-xs font-semibold text-primary hover:underline">{t("forgotPasswordLink")}</Link>
-                  </div>
-                </form>
-
-                <div className="auth-divider"><span>{t("authOr")}</span></div>
-                <div className="grid grid-cols-1 gap-2.5">
-                  <button type="button" onClick={handleGoogleSignIn} disabled={busy} onMouseDown={addRipple} className="btn-animated auth-google-btn"><GoogleIcon />{t("continueWithGoogle")}</button>
                 </div>
               </div>
-
-              <div className="auth-card-footer mt-3 pt-3 border-t border-line flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-xs">
-                <span className="text-ink/50">{t("newHereSignUp")}</span><Link to="/signup" className="font-semibold text-primary hover:underline">{t("signUp")}</Link>
-                <span className="text-ink/25">•</span><Link to="/guest" className="inline-flex items-center gap-1 font-medium text-ink/55 hover:text-ink"><Eye size={13} /> {t("continueAsGuest")}</Link>
+              {error && <div className="auth-error">{error}</div>}
+              <button type="submit" disabled={busy || !identifier.trim() || !password} onMouseDown={addRipple} className="btn-animated auth-primary-btn">
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <LockKeyhole size={16} />}{t("authLoginWithPassword")}
+              </button>
+              <div className="flex justify-end">
+                <Link to="/forgot-password" className="text-xs font-semibold text-primary hover:underline">{t("forgotPasswordLink")}</Link>
               </div>
-            </div>
-            <Link to="/admin-portal/login" className="auth-portal-link"><ShieldCheck size={14} /> {t("adminPortalAccess")}</Link>
-          </div>
-        </section>
-      </div>
+            </form>
 
+            <div className="auth-divider"><span>{t("authOr")}</span></div>
+            <div className="grid grid-cols-1 gap-2.5">
+              <button type="button" onClick={handleGoogleSignIn} disabled={busy} onMouseDown={addRipple} className="btn-animated auth-google-btn"><GoogleIcon />{t("continueWithGoogle")}</button>
+            </div>
+
+          <footer className="awa-card-foot">
+            <span>{t("newHereSignUp")}</span><Link to="/signup">{t("signUp")}</Link>
+            <span className="awa-sep">•</span><Link to="/guest" className="awa-muted-link"><Eye size={13} /> {t("continueAsGuest")}</Link>
+          </footer>
+        </div>
+
+        <Link to="/admin-portal/login" className="awa-admin-link"><ShieldCheck size={14} /> {t("adminPortalAccess")}</Link>
+      </main>
     </div>
   );
 }

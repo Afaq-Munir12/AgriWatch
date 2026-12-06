@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LoaderCircle, MapPin, Search } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
-import { getDistricts } from "../services/droughtService";
+import { v3 } from "../v3/api";
 
 function normalizeRows(payload) {
   const rows = Array.isArray(payload)
@@ -47,7 +47,8 @@ export default function DistrictSearch() {
       try {
         setLoading(true);
         setError("");
-        const payload = await getDistricts();
+        const response = await v3("pdma","directory");
+        const payload = {districts: response.items.filter(r=>r.level==="district")};
         if (!cancelled) setDistricts(normalizeRows(payload));
       } catch (err) {
         console.error("NDMA district search error:", err);

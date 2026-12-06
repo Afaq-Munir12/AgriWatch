@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CommandPalette from "./components/CommandPalette";
 import OAuthResumeGuard from "./components/OAuthResumeGuard";
+import MotionEffects from "./components/PortalMotion";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -13,6 +14,7 @@ import GuestDashboard from "./pages/GuestDashboard";
 import DistrictDetail from "./pages/DistrictDetail";
 import DistrictCompare from "./pages/DistrictCompare";
 import CropCalendar from "./pages/CropCalendar";
+import ForecastAccuracy from "./pages/ForecastAccuracy";
 
 import AdminLayout from "./layouts/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
@@ -57,6 +59,7 @@ export default function App() {
     <BrowserRouter>
       <OAuthResumeGuard />
       <CommandPalette />
+      <MotionEffects />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -89,6 +92,7 @@ export default function App() {
             <Route path="/pdma/map" element={<DroughtMap />} />
             <Route path="/pdma/predictions" element={<Predictions />} />
             <Route path="/pdma/alerts" element={<Alerts />} />
+            <Route path="/pdma/accuracy" element={<ForecastAccuracy />} />
             <Route path="/pdma/complaints" element={<Complaints />} />
             <Route path="/pdma/report-issue" element={<ReportIssue role="pdma" />} />
             <Route path="/pdma/reports" element={<Reports />} />
@@ -104,6 +108,7 @@ export default function App() {
             <Route path="/farmer/irrigation" element={<IrrigationScheduler />} />
             <Route path="/farmer/yield-risk" element={<YieldRisk />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />
+            <Route path="/farmer/accuracy" element={<ForecastAccuracy />} />
             <Route path="/farmer/complaints" element={<FarmerComplaints />} />
             <Route path="/farmer/report-issue" element={<ReportIssue role="farmer" />} />
             <Route path="/farmer/calendar" element={<CropCalendar />} />
@@ -117,6 +122,7 @@ export default function App() {
             <Route path="/public/district/:id" element={<DistrictDetail />} />
             <Route path="/public/map" element={<RegionalMap />} />
             <Route path="/public/alerts" element={<PublicAlerts />} />
+            <Route path="/public/accuracy" element={<ForecastAccuracy />} />
             <Route path="/public/reports" element={<CommunityReports />} />
             <Route path="/public/complaint" element={<PublicComplaint />} />
             <Route path="/public/report-issue" element={<ReportIssue role="public" />} />

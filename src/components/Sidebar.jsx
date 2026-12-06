@@ -29,7 +29,7 @@ export default function Sidebar({ navItems, roleLabelKey, basePath }) {
       >
         <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-white/10">
           <Link to="/" className="flex items-center gap-3 min-w-0" onClick={close}>
-            <img src={logo} alt="AgriWatch Pakistan" className="w-10 h-10 rounded-full object-cover bg-white shrink-0" />
+            <span className="aw-logo-ring shrink-0"><img src={logo} alt="AgriWatch Pakistan" className="w-10 h-10 rounded-full object-cover bg-white" /></span>
             <div className="min-w-0">
               <p className="font-display font-semibold text-sm leading-tight truncate">AgriWatch</p>
               <p className="text-[11px] tracking-widest text-primary-light/90 uppercase truncate">{t(roleLabelKey)}</p>
@@ -40,15 +40,21 @@ export default function Sidebar({ navItems, roleLabelKey, basePath }) {
           </button>
         </div>
 
+        <div className="aw-side-live mx-3 mt-4" dir="ltr">
+          <span className="aw-live-dot" />
+          <span>{basePath === "/pdma" ? "National forecast live" : basePath === "/farmer" ? "Farm forecast live" : "Area forecast live"}</span>
+        </div>
+
         <nav
           data-tour="sidebar-nav"
           className={`flex-1 overflow-y-auto py-4 px-3 space-y-1 ${
             basePath === "/pdma" ? "pdma-sidebar-scroll" : ""
           }`}
         >
-          {navItems.map(({ to, labelKey, icon: Icon }) => (
+          {navItems.map(({ to, labelKey, icon: Icon }, index) => (
             <NavLink
               key={to}
+              style={{ "--i": index }}
               to={`${basePath}${to}`}
               end={to === ""}
               onClick={close}

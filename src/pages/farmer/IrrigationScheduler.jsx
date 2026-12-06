@@ -554,7 +554,7 @@ export default function IrrigationScheduler() {
       <main
         className="farmer-page p-4 sm:p-8 space-y-6"
         dir={lang === "ur" ? "rtl" : "ltr"}
-      >
+      ><p className="rounded-lg border border-line bg-surface p-3 text-xs text-ink/60">This existing advisory module uses the previous district service, not the V3 monthly forecast. Use the Home dashboard for V3 drought conditions.</p>
         <section className="farmer-page-hero">
           <div className="farmer-hero-content">
             <div className="flex flex-wrap items-start justify-between gap-4">

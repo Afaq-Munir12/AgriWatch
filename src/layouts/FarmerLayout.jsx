@@ -1,8 +1,8 @@
-import { Outlet } from "react-router-dom";
+import { PortalOutlet } from "../components/PortalMotion";
 import Sidebar from "../components/Sidebar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Sprout, Droplets, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug,
+  LayoutDashboard, Sprout, Droplets, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug, Target,
 } from "lucide-react";
 
 const navItems = [
@@ -11,6 +11,7 @@ const navItems = [
   { to: "/irrigation", labelKey: "navIrrigationScheduler", icon: Droplets },
   { to: "/yield-risk", labelKey: "navYieldRisk", icon: TrendingDown },
   { to: "/alerts", labelKey: "navAlerts", icon: Bell },
+  { to: "/accuracy", labelKey: "navAccuracy", icon: Target },
   { to: "/complaints", labelKey: "navComplaints", icon: FileWarning },
   { to: "/report-issue", labelKey: "navReportIssue", icon: Bug },
   { to: "/calendar", labelKey: "navCropCalendar", icon: CalendarDays },
@@ -20,10 +21,10 @@ const navItems = [
 export default function FarmerLayout() {
   return (
     <MobileNavProvider>
-    <div className="dashboard-shell flex min-h-screen bg-paper">
+    <div data-portal="farmer" className="dashboard-shell flex min-h-screen bg-paper">
       <Sidebar navItems={navItems} roleLabelKey="roleFarmer" basePath="/farmer" />
       <div className="flex-1 min-w-0 dashboard-content">
-        <Outlet />
+        <PortalOutlet portal="farmer" />
       </div>
     </div>
     </MobileNavProvider>

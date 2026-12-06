@@ -1,3 +1,4 @@
+import { v3 } from "../../v3/api";
 import {
   useEffect,
   useMemo,
@@ -30,7 +31,6 @@ import {
 } from "../../components/ToastContext";
 
 import {
-  getMapData,
   getAlerts,
   createAlert,
 } from "../../services/droughtService";
@@ -182,7 +182,7 @@ export default function Alerts() {
 
 
         const result =
-          await getMapData();
+          await v3("pdma","national?level=district").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7)}))}));
 
 
         console.log(
@@ -542,7 +542,7 @@ export default function Alerts() {
 
         message =
           `Extreme drought risk detected in ${district}. ` +
-          `Current ML drought probability is ${probability}%. ` +
+          `V3 monthly forecast drought probability is ${probability}%. ` +
           `Immediate water conservation and drought response measures are advised.`;
 
         break;
@@ -552,7 +552,7 @@ export default function Alerts() {
 
         message =
           `Severe drought conditions are predicted in ${district}. ` +
-          `Current ML drought probability is ${probability}%. ` +
+          `V3 monthly forecast drought probability is ${probability}%. ` +
           `Farmers are advised to conserve water and monitor crop stress closely.`;
 
         break;
@@ -562,7 +562,7 @@ export default function Alerts() {
 
         message =
           `Moderate drought risk has been detected in ${district}. ` +
-          `Current ML drought probability is ${probability}%. ` +
+          `V3 monthly forecast drought probability is ${probability}%. ` +
           `Please monitor water availability and crop conditions.`;
 
         break;
@@ -740,7 +740,7 @@ export default function Alerts() {
       >
         <PdmaPageHero
           title="Alert command center"
-          copy="Create district-targeted drought alerts from the current ML severity and review the messages already dispatched to farmers and the public."
+          copy="Review V3 monthly research risk warnings before manually creating an alert. Independent confirmation is required; a model warning is not an official alert."
           stats={[
             { label: "Districts available", value: districts.length },
             { label: "Alerts recorded", value: alerts.length },
@@ -946,7 +946,7 @@ export default function Alerts() {
               <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-xs">
 
                 <span className="text-ink/50">
-                  Current ML prediction:
+                  V3 research risk warning:
                 </span>
 
                 <SeverityBadge

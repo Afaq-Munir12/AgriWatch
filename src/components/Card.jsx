@@ -1,4 +1,5 @@
 import { useLanguage } from "../i18n/LanguageContext";
+import CountUp from "./CountUp";
 
 export default function Card({ children, className = "", scan = false, ...rest }) {
   // If the caller passes their own bg-* class (e.g. "bg-forest"), skip the
@@ -24,13 +25,24 @@ export function StatCard({ label, value, unit, delta, deltaTone = "ok", icon: Ic
         <p className="text-xs uppercase tracking-wide text-ink/45 font-medium">{label}</p>
         {Icon && <Icon size={16} className="text-ink/30" />}
       </div>
-      <p className="font-display text-2xl font-semibold text-ink">
-        {value}
+      <p className="font-display text-2xl font-semibold text-ink aw-stat-value">
+        {animatedValue(value)}
         {unit && <span className="text-sm text-ink/40 ml-1 font-body">{unit}</span>}
       </p>
       {delta && <p className={`text-xs font-mono ${toneColor}`}>{delta}</p>}
     </Card>
   );
+}
+
+// Numbers (and plain numeric strings such as "12.5") count up on mount;
+// anything else (labels, ranges) renders unchanged.
+function animatedValue(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return <CountUp value={value} decimals={Number.isInteger(value) ? 0 : 1} />;
+  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) {
+    const d = (value.split(".")[1] || "").length;
+    return <CountUp value={Number(value)} decimals={d} />;
+  }
+  return value;
 }
 
 const severityKeyMap = {

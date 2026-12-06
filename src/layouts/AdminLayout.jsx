@@ -1,8 +1,8 @@
-import { Outlet } from "react-router-dom";
+import { PortalOutlet } from "../components/PortalMotion";
 import Sidebar from "../components/Sidebar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Map, TrendingUp, Bell, FileWarning, FileText, GitCompare, Settings, Bug,
+  LayoutDashboard, Map, TrendingUp, Bell, FileWarning, FileText, GitCompare, Settings, Bug, Target,
 } from "lucide-react";
 
 // NDMA Officer portal — a signed-in officer's day-to-day tools: drought
@@ -14,6 +14,7 @@ const navItems = [
   { to: "/map", labelKey: "navDroughtMap", icon: Map },
   { to: "/compare", labelKey: "navCompare", icon: GitCompare },
   { to: "/predictions", labelKey: "navPredictions", icon: TrendingUp },
+  { to: "/accuracy", labelKey: "navAccuracy", icon: Target },
   { to: "/alerts", labelKey: "navAlerts", icon: Bell },
   { to: "/complaints", labelKey: "navComplaints", icon: FileWarning },
   { to: "/reports", labelKey: "navReports", icon: FileText },
@@ -24,10 +25,10 @@ const navItems = [
 export default function AdminLayout() {
   return (
     <MobileNavProvider>
-    <div className="dashboard-shell flex min-h-screen bg-paper">
+    <div data-portal="pdma" className="dashboard-shell flex min-h-screen bg-paper">
       <Sidebar navItems={navItems} roleLabelKey="roleAdmin" basePath="/pdma" />
       <div className="flex-1 min-w-0 dashboard-content">
-        <Outlet />
+        <PortalOutlet portal="pdma" />
       </div>
     </div>
     </MobileNavProvider>

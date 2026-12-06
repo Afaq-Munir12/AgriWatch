@@ -1,4 +1,5 @@
-import { Outlet, NavLink, Link } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
+import { PortalOutlet } from "../components/PortalMotion";
 import { useState } from "react";
 import logo from "../assets/logo.jpeg";
 import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
@@ -24,13 +25,13 @@ function AdminPortalLayoutInner() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="dashboard-shell min-h-screen bg-paper flex" dir="ltr">
+    <div data-portal="admin" className="dashboard-shell min-h-screen bg-paper flex" dir="ltr">
       {open && <div className="fixed inset-0 bg-black/40 z-40 lg:hidden" onClick={() => setOpen(false)} />}
 
       <aside className={`sidebar-polished w-64 shrink-0 text-mist flex flex-col h-screen fixed lg:sticky top-0 left-0 z-50 transition-transform duration-300 ease-out ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-white/10">
           <Link to="/admin-portal" className="flex items-center gap-3 min-w-0" onClick={() => setOpen(false)}>
-            <img src={logo} alt="AgriWatch Pakistan" className="w-10 h-10 rounded-full object-cover bg-white shrink-0" />
+            <span className="aw-logo-ring shrink-0"><img src={logo} alt="AgriWatch Pakistan" className="w-10 h-10 rounded-full object-cover bg-white" /></span>
             <div className="min-w-0">
               <p className="font-display font-semibold text-sm leading-tight truncate">AgriWatch</p>
               <p className="text-[11px] tracking-widest text-primary-light/90 uppercase truncate">Admin Portal</p>
@@ -51,9 +52,10 @@ function AdminPortalLayoutInner() {
         </div>
 
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {navItems.map(({ to, label, icon: Icon, badge }) => (
+          {navItems.map(({ to, label, icon: Icon, badge }, index) => (
             <NavLink
               key={to}
+              style={{ "--i": index }}
               to={`/admin-portal${to}`}
               end={to === ""}
               onClick={() => setOpen(false)}
@@ -93,7 +95,7 @@ function AdminPortalLayoutInner() {
           <button onClick={() => setOpen(true)} className="p-2 rounded-lg border border-line bg-surface hover:bg-paper-dim transition-colors" aria-label="Open menu"><Menu size={18} className="text-ink/70" /></button>
           <div className="flex items-center gap-2 text-[11px] text-primary font-medium"><span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Live admin data</div>
         </header>
-        <Outlet />
+        <PortalOutlet portal="admin" />
       </div>
     </div>
   );

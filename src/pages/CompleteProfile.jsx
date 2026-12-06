@@ -8,10 +8,8 @@ import {
   FileCheck2,
   KeyRound,
   Loader2,
-  MapPin,
   Plus,
   ShieldCheck,
-  Sparkles,
   Sprout,
   Trash2,
   UploadCloud,
@@ -19,9 +17,12 @@ import {
   X,
 } from "lucide-react";
 import logo from "../assets/logo.jpeg";
+import AuthBrandPanel from "../components/AuthBrandPanel";
 import LanguageToggle from "../components/LanguageToggle";
 import ThemeToggle from "../components/ThemeToggle";
 import { getDistricts } from "../services/droughtService";
+import { getBuiltInDistricts, getModeledDistricts } from "../services/locationService";
+import LocationPicker, { DistrictCombo } from "../components/LocationPicker";
 import { createFarmerFields } from "../services/farmerFieldService";
 import { addRipple } from "../utils/ripple";
 import {
@@ -65,6 +66,9 @@ export default function CompleteProfile() {
   const [phone, setPhone] = useState("");
   const [district, setDistrict] = useState("");
   const [tehsil, setTehsil] = useState("");
+  const [city, setCity] = useState("");
+  const [province, setProvince] = useState("");
+  const [forecastLocId, setForecastLocId] = useState("");
   const [districts, setDistricts] = useState([]);
   const [districtsLoading, setDistrictsLoading] = useState(true);
   const [fields, setFields] = useState([{ fieldName: "Field 1", crop: "", areaAcres: "" }]);
@@ -94,17 +98,18 @@ export default function CompleteProfile() {
 
   useEffect(() => {
     let cancelled = false;
-    getDistricts()
-      .then((result) => {
+    getModeledDistricts()
+      .then((modeled) => {
         if (cancelled) return;
-        const list = Array.isArray(result) ? result : result?.districts || [];
-        setDistricts(
-          list
-            .map((d, i) => ({ id: d.id ?? i, name: d.name || d.district }))
-            .filter((d) => d.name)
-        );
+        if (modeled?.length) { setDistricts(modeled); return; }
+        return getDistricts().then((result) => {
+          const list = Array.isArray(result) ? result : result?.districts || [];
+          const clean = list.map((d, i) => ({ id: d.id ?? i, name: d.name || d.district })).filter((d) => d.name);
+          if (!clean.length) throw new Error("empty");
+          if (!cancelled) setDistricts(clean);
+        });
       })
-      .catch((err) => setError(err.message || "Could not load districts."))
+      .catch(() => getBuiltInDistricts().then((d) => !cancelled && setDistricts(d)).catch((err) => setError(err.message || "Could not load districts.")))
       .finally(() => !cancelled && setDistrictsLoading(false));
     return () => {
       cancelled = true;
@@ -147,7 +152,7 @@ export default function CompleteProfile() {
     if (!district) return setError("Please select your district.");
 
     if (role === "farmer") {
-      if (!tehsil.trim()) return setError("Please enter your tehsil.");
+      if (!tehsil.trim()) return setError("Please choose or type your tehsil.");
       const invalidField = fields.some(
         (field) =>
           !field.fieldName.trim() ||
@@ -205,14 +210,15 @@ export default function CompleteProfile() {
 
       const roleStatus = role === "public" ? "approved" : "pending";
 
-      const { error: insertErr } = await supabase.from("website_signup_requests").insert({
+      const payload = {
         user_id: user.id,
         email: user.email,
         full_name: fullName.trim(),
         role,
         phone: toPakistanE164(phone),
         district,
-        tehsil: role === "farmer" ? tehsil.trim() : null,
+        tehsil: role === "pdma" ? null : tehsil.trim() || null,
+        city: role === "pdma" ? null : city.trim() || null,
         crop: role === "farmer" ? fields[0]?.crop || null : null,
         farm_size:
           role === "farmer"
@@ -221,8 +227,18 @@ export default function CompleteProfile() {
         designation: role === "pdma" ? designation.trim() : null,
         documents: uploaded,
         status: roleStatus,
-      });
+      };
+      let { error: insertErr } = await supabase.from("website_signup_requests").insert(payload);
+      if (insertErr && /city/i.test(`${insertErr.message} ${insertErr.details || ""}`)) {
+        const { city: _city, ...withoutCity } = payload;
+        ({ error: insertErr } = await supabase.from("website_signup_requests").insert(withoutCity));
+      }
       if (insertErr) throw insertErr;
+
+      // The exact forecast area goes on the account too, so the portal opens on it.
+      try {
+        await supabase.auth.updateUser({ data: { district: district || null, tehsil: tehsil.trim() || null, city: city.trim() || null, province: province || null, forecast_loc_id: role === "pdma" ? null : forecastLocId || null } });
+      } catch { /* convenience copy; never block sign-up on it */ }
 
       if (role === "farmer") await createFarmerFields(user.id, fields);
 
@@ -247,81 +263,37 @@ export default function CompleteProfile() {
 
   if (authLoading) {
     return (
-      <div className="auth-page flex items-center justify-center">
-        <Loader2 size={26} className="animate-spin text-primary-light" />
+      <div className="awa-auth" style={{ display: "grid", placeItems: "center" }}>
+        <Loader2 size={26} className="animate-spin text-primary" />
       </div>
     );
   }
 
+  const brandSteps = role === "public"
+    ? ["Signed in with Google", "Add your name, area and contact number", "Immediate access — no documents or approval"]
+    : ["Signed in with Google", role === "farmer" ? "Add your area, fields and documents" : "Add your office, district and documents", "Approval by the AgriWatch team, then full access"];
+
   return (
-    <div className="auth-page">
-      <div className="auth-orb auth-orb-one" />
-      <div className="auth-orb auth-orb-two" />
+    <div className="awa-auth">
+      <AuthBrandPanel mode="signup" steps={brandSteps} highlight={district} />
 
-      <div className="auth-layout">
-        <section className="hidden lg:flex flex-col justify-between rounded-[2rem] p-10 xl:p-12 auth-visual-panel auth-equal-panel animate-fade-up">
-          <div>
-            <Link to="/" className="inline-flex items-center gap-3">
-              <img src={logo} alt="AgriWatch Pakistan" className="w-12 h-12 rounded-2xl object-cover bg-white shadow-lg" />
-              <div>
-                <p className="font-display text-xl font-semibold text-white">AgriWatch Pakistan</p>
-                <p className="text-xs tracking-[0.18em] uppercase text-white/55">Google account profile</p>
-              </div>
-            </Link>
+      <main className="awa-main">
+        <div className="awa-topbar">
+          <Link to="/" className="awa-mobile-logo"><img src={logo} alt="" /><strong>AgriWatch Pakistan</strong></Link>
+          <div className="awa-tools"><ThemeToggle /><LanguageToggle /></div>
+        </div>
 
-            <div className="mt-20 max-w-md">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-white/80">
-                <Sparkles size={13} /> {role === "public" ? "Simple Public registration" : "One final verification step"}
-              </span>
-              <h2 className="font-display text-4xl xl:text-5xl leading-tight font-semibold text-white mt-5">
-                Complete your profile before entering AgriWatch.
-              </h2>
-              <p className="mt-5 text-white/65 leading-relaxed">
-                {role === "public"
-                  ? "Your Google account is ready. Add your name, district and contact number to join the Public portal immediately — no documents or administrator approval."
-                  : "Your Google identity is connected. Add your role, Pakistani phone number and verification details so access can be reviewed securely."}
-              </p>
-            </div>
-          </div>
+        <div className="awa-card awa-card-wide animate-fade-up">
+          <header className="awa-card-head">
+            <p className="awa-eyebrow">Complete profile</p>
+            <h1>Finish your account setup</h1>
+            <p>
+              Signed in with Google as <span className="font-semibold text-ink">{user?.email}</span>.{" "}
+              <button type="button" onClick={() => signOut().then(() => navigate("/login", { replace: true }))} className="text-primary hover:underline font-semibold">Not you? Sign out</button>
+            </p>
+          </header>
 
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              [ShieldCheck, "Google verified"],
-              [MapPin, "District linked"],
-              [role === "public" ? CheckCircle2 : FileCheck2, role === "public" ? "Public access" : "Admin reviewed"],
-            ].map(([Icon, label]) => (
-              <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur text-white/70">
-                <Icon size={18} className="text-primary-light" />
-                <p className="text-xs mt-3 font-semibold">{label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="auth-form-column">
-          <div className="auth-form-wrap animate-fade-up animation-delay-100">
-            <form onSubmit={handleSubmit} className="auth-form-card auth-equal-card auth-scroll-card space-y-4">
-              <div className="auth-card-header">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.18em] text-primary font-semibold">Complete profile</p>
-                  <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-2">Finish your account setup</h1>
-                  <p className="text-sm text-ink/50 mt-2">
-                    Signed in as <span className="font-semibold text-ink">{user?.email}</span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => signOut().then(() => navigate("/login", { replace: true }))}
-                    className="text-xs text-primary hover:underline font-semibold mt-1"
-                  >
-                    Not you? Sign out
-                  </button>
-                </div>
-                <div className="auth-card-tools">
-                  <ThemeToggle />
-                  <LanguageToggle />
-                </div>
-              </div>
-              <div className="auth-card-body-scroll flex-1 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
 
               <div className="signup-progress !mb-5">
                 <div className="signup-progress-item is-complete"><div className="signup-step-badge"><CheckCircle2 size={15} /></div><span>Google</span></div>
@@ -330,7 +302,7 @@ export default function CompleteProfile() {
               </div>
 
               <Field label="I am a">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="awa-roles !mb-0">
                   {roleOptions.map(({ key, label, icon: Icon }) => (
                     <button
                       key={key}
@@ -379,29 +351,21 @@ export default function CompleteProfile() {
                 </p>
               </Field>
 
-              <Field label="District">
-                <select required value={district} onChange={(e) => setDistrict(e.target.value)} className="form-select">
-                  <option value="">Select district</option>
-                  {districtsLoading ? (
-                    <option disabled>Loading districts…</option>
-                  ) : (
-                    districts.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)
-                  )}
-                </select>
-              </Field>
+              {role === "pdma" ? (
+                <DistrictCombo districts={districts} loading={districtsLoading} value={district} onChange={(d, prov) => { setDistrict(d); setProvince(prov || ""); setError(""); }} label="Assigned district" />
+              ) : (
+                <LocationPicker
+                  districts={districts}
+                  districtsLoading={districtsLoading}
+                  requireTehsil={role === "farmer"}
+                  districtLabel="District"
+                  value={{ district, tehsil, city, province, loc_id: forecastLocId }}
+                  onChange={(loc) => { setDistrict(loc.district || ""); setTehsil(loc.tehsil || ""); setCity(loc.city || ""); setProvince(loc.province || ""); setForecastLocId(loc.loc_id || ""); setError(""); }}
+                />
+              )}
 
               {role === "farmer" && (
                 <>
-                  <Field label="Tehsil" hint="Letters only">
-                    <input
-                      required
-                      value={tehsil}
-                      onChange={(e) => setTehsil(sanitizeLettersText(e.target.value))}
-                      placeholder="Your tehsil"
-                      className="form-input"
-                    />
-                  </Field>
-
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
@@ -526,11 +490,9 @@ export default function CompleteProfile() {
                 {busy && <Loader2 size={15} className="animate-spin" />}
                 {role === "public" ? "Create Public Account" : "Submit for verification"}
               </button>
-              </div>
-            </form>
-          </div>
-        </section>
-      </div>
+          </form>
+        </div>
+      </main>
     </div>
   );
 }
