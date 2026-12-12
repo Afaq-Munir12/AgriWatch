@@ -37,7 +37,6 @@ const dict = {
   navCropRecommendations: { en: "Crop Recommendations", ur: "فصل کی تجاویز" },
   navIrrigationScheduler: { en: "Water calculator", ur: "پانی کا حساب" },
   navIrrigationPlan: { en: "Irrigation schedule", ur: "آبپاشی کا شیڈول" },
-  navAssistant: { en: "Ask AgriWatch", ur: "AgriWatch سے پوچھیں" },
   navYieldRisk: { en: "Yield Risk", ur: "پیداواری خطرہ" },
   navCropCalendar: { en: "Crop Calendar", ur: "فصل کیلنڈر" },
 
@@ -420,7 +419,6 @@ const dict = {
 
   // Profile dropdown + editable profile card
   yourProfile: { en: "Your Profile", ur: "آپ کی پروفائل" },
-  signOut: { en: "Sign Out", ur: "سائن آؤٹ" },
   signingOut: { en: "Signing out...", ur: "سائن آؤٹ ہو رہا ہے..." },
   signOutFailed: { en: "Couldn\'t sign out. Try again.", ur: "سائن آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
   switchAccount: { en: "Switch account", ur: "اکاؤنٹ تبدیل کریں" },
@@ -539,22 +537,6 @@ const dict = {
   chatTitle: { en: "AI Farm Assistant", ur: "اے آئی فارم اسسٹنٹ" },
   chatOpen: { en: "Ask AI Assistant", ur: "اے آئی سے پوچھیں" },
   chatClose: { en: "Close chat", ur: "چیٹ بند کریں" },
-  chatClear: { en: "Clear chat", ur: "چیٹ صاف کریں" },
-  chatOnline: { en: "Online", ur: "آن لائن" },
-  chatWelcomeTitle: { en: "Hi! How can I help your farm?", ur: "السلام علیکم! میں آپ کی کیسے مدد کروں؟" },
-  chatWelcomeBody: { en: "Ask about crops, irrigation, drought risk or any farming question.", ur: "فصلوں، آبپاشی، خشک سالی کے خطرے یا کھیتی باڑی کے بارے میں کچھ بھی پوچھیں۔" },
-  chatSuggestCrop: { en: "Which crop suits my district?", ur: "میرے ضلع کے لیے کون سی فصل موزوں ہے؟" },
-  chatSuggestIrrigate: { en: "Should I irrigate my field now?", ur: "کیا مجھے ابھی کھیت کو پانی دینا چاہیے؟" },
-  chatSuggestDrought: { en: "How can I reduce drought risk?", ur: "میں خشک سالی کا خطرہ کیسے کم کروں؟" },
-  chatPlaceholder: { en: "Type your question…", ur: "اپنا سوال لکھیں…" },
-  chatSend: { en: "Send", ur: "بھیجیں" },
-  chatThinking: { en: "Thinking…", ur: "سوچ رہا ہے…" },
-  chatErrNetwork: { en: "Couldn't reach the AI assistant. Please check your connection and try again.", ur: "اے آئی اسسٹنٹ سے رابطہ نہیں ہو سکا۔ براہ کرم انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔" },
-  chatErrTimeout: { en: "The answer took too long. Please try again.", ur: "جواب میں بہت دیر لگ گئی۔ براہ کرم دوبارہ کوشش کریں۔" },
-  chatErrAuth: { en: "Please sign in again to use the AI assistant.", ur: "اے آئی اسسٹنٹ استعمال کرنے کے لیے دوبارہ لاگ ان کریں۔" },
-  chatErrGeneric: { en: "The assistant couldn't answer.", ur: "اسسٹنٹ جواب نہیں دے سکا۔" },
-  chatHelpful: { en: "Helpful", ur: "مفید" },
-  chatNotHelpful: { en: "Not helpful", ur: "غیر مفید" },
 
   irrSmartGuidance: { en: "Smart irrigation guidance", ur: "سمارٹ آبپاشی رہنمائی" },
   irrAssistant: { en: "Smart irrigation assistant", ur: "سمارٹ آبپاشی معاون" },

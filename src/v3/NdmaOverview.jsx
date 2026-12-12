@@ -27,10 +27,10 @@ const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString("en-US") : "–");
 function Tile({ icon: Icon, label, value, note, tone = "primary" }) {
   const tones = { primary: "bg-primary/10 text-primary", warn: "bg-[#db9c17]/12 text-[#9a6a00]", danger: "bg-danger/10 text-danger", ink: "bg-ink/5 text-ink/70" };
   return (
-    <Card className="flex items-start gap-3">
+    <Card className="flex flex-col sm:flex-row items-start gap-2 sm:gap-3">
       <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${tones[tone]}`}><Icon size={19} aria-hidden="true" /></span>
       <div className="min-w-0">
-        <p className="text-xs uppercase tracking-wide text-ink/50 font-medium">{label}</p>
+        <p className="text-[12px] sm:text-xs uppercase tracking-wide leading-snug text-ink/55 font-semibold">{label}</p>
         <p className="font-display text-2xl font-semibold text-ink aw-stat-value">{fmt(value)}</p>
         {note && <p className="text-xs text-ink/55 mt-0.5">{note}</p>}
       </div>
@@ -154,7 +154,7 @@ export default function NdmaOverview({ role = "pdma" }) {
         {!cov ? (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton h-24" />)}</div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 aw-stagger">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 aw-stagger [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
             <Tile icon={MapPinned} label="Locations in total" value={cov.total} note="all levels together" />
             <Tile icon={Landmark} label="Districts" value={cov.district} note="Pakistan's districts" />
             <Tile icon={Building2} label="Tehsils" value={cov.tehsil} note="sub-district areas" />
@@ -167,14 +167,14 @@ export default function NdmaOverview({ role = "pdma" }) {
       {/* ---------- this month on each layer ---------- */}
       <section>
         <h2 className="font-display text-lg font-semibold text-ink mb-3">This month across Pakistan's districts</h2>
-        <div className="grid lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           {!rf ? <div className="skeleton h-48" /> : <LayerCard icon={CloudRain} title="Rainfall drought forecast (V3)" month={rf.month} rows={levelRows(rf, "rf")} href={`${base}/map`} empty={rf.failed ? "Could not load this layer." : !rf.items.length ? "No forecast published yet." : ""} />}
           {!dn ? <div className="skeleton h-48" /> : <LayerCard icon={Sun} title="Drought now (observed, SPI-3 / SPI-6)" month={dn.month} rows={levelRows(dn, "now")} href={`${base}/map`} empty={dn.failed ? "Could not load this layer." : !dn.items.length ? "The drought monitor has not been published yet." : ""} />}
           {!cs ? <div className="skeleton h-48" /> : <LayerCard icon={Leaf} title="Crop stress forecast (V4A-RT)" month={cs.month} rows={levelRows(cs, "crop")} href={`${base}/map`} empty={cs.failed ? "Could not load this layer." : !cs.items.length ? "No crop forecast published yet." : ""} />}
         </div>
       </section>
 
-      <div className="grid xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-6">
         {/* ---------- province breakdown ---------- */}
         <Card>
           <div className="flex items-center justify-between mb-3 gap-2">
@@ -243,7 +243,7 @@ export default function NdmaOverview({ role = "pdma" }) {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ---------- data freshness ---------- */}
         <Card>
           <h2 className="font-semibold text-ink flex items-center gap-2 mb-3"><Database size={17} className="text-primary" aria-hidden="true" /> Data pipeline</h2>

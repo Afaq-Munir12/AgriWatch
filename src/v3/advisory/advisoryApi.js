@@ -13,12 +13,13 @@
 // Login: instead of the demo's separate Firebase sign-in, we send the farmer's AgriWatch
 // (Supabase) access token. The backend must verify Supabase tokens: see
 // docs/ADVISORY_BACKEND_SUPABASE_AUTH.md.
+// Used by the chat button on Crop Recommendations (components/AdvisoryChatWidget.jsx).
 
 import { supabase } from "../../supabase/config";
+import { CHATBOT_API_URL, CHATBOT_PREFIX } from "../../config/chatbot";
 
-const RAW = import.meta.env.VITE_ADVISORY_API_URL || "";
-export const ADVISORY_CONFIGURED = Boolean(RAW);
-const BASE = `${RAW.replace(/\/$/, "")}/api/advisory`;
+// Address: VITE_CHATBOT_API_URL (see src/config/chatbot.js).
+const BASE = `${CHATBOT_API_URL}${CHATBOT_PREFIX}`;
 
 // crops the advisory knowledge base covers (the demo offered these three)
 export const ADVISORY_CROPS = ["wheat", "rice", "maize"];
@@ -51,7 +52,6 @@ async function getToken(forceRefresh = false) {
 }
 
 export async function request(path, { method = "GET", body, timeout = 60000 } = {}) {
-  if (!ADVISORY_CONFIGURED) throw new ApiError("The assistant is not connected yet.", 0, "not_configured");
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
@@ -70,7 +70,14 @@ export async function request(path, { method = "GET", body, timeout = 60000 } = 
       return data;
     } catch (error) {
       if (error.name === "AbortError") throw new ApiError("The connection timed out. Retry to check the same question.", 0, "network_timeout");
-      if (error instanceof TypeError) throw new ApiError("Couldn't reach the assistant. Check your internet and try again.", 0, "network");
+      if (error instanceof TypeError) {
+        // The browser hides the real reason. Usually: server offline, wrong address, or the server
+        // doesn't allow this website's address (CORS). Details for developers in the console:
+        console.warn(`[Ask AgriWatch] Could not connect to ${BASE + path} from ${window.location.origin}. Check that the server is up and its CORS settings allow this origin.`, error);
+        throw new ApiError(navigator.onLine === false
+          ? "You're offline. Check your internet and try again."
+          : "Couldn't connect to the assistant server. Please try again later.", 0, "network");
+      }
       throw error;
     } finally { clearTimeout(timer); }
   }
@@ -78,7 +85,6 @@ export async function request(path, { method = "GET", body, timeout = 60000 } = 
 }
 
 export async function upload(conversationId, file, onProgress) {
-  if (!ADVISORY_CONFIGURED) throw new ApiError("The assistant is not connected yet.", 0, "not_configured");
   for (let attempt = 0; attempt < 2; attempt++) {
     const authToken = await getToken(attempt > 0);
     try {
