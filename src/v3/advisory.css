@@ -1,5 +1,5 @@
 /* Ask AgriWatch: advisory chat, farmer portal */
-.aw-ad { display:grid; grid-template-columns:260px minmax(0,1fr); gap:0; height:calc(100dvh - 72px); min-height:520px; padding:0 !important; }
+.aw-ad { display:grid; grid-template-columns:260px minmax(0,1fr); gap:0; height:100%; min-height:0; }
 .aw-ad-muted { color:#5d6b60; }
 .aw-ad-side { border-inline-end:1px solid #dcdcd2; background:#f6f5ee; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
 .aw-ad-new { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border-radius:14px; background:#0f3d1f; color:#fff; font-weight:800; }
@@ -14,7 +14,7 @@
 .aw-ad-del:hover { color:#b3261e; background:#fde3df; }
 .aw-ad-link { color:#1f6b2a; font-weight:700; text-decoration:underline; }
 .aw-ad-main { display:flex; flex-direction:column; min-width:0; min-height:0; background:linear-gradient(#fbfaf5,#f4f3ec); }
-.aw-ad-bar { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; padding:10px 16px; border-bottom:1px solid #e6e5dc; }
+.aw-ad-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:flex-end; padding:10px 16px; border-bottom:1px solid #e6e5dc; }
 .aw-ad-chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border-radius:12px; border:1px solid #cfd3c4; background:#fff; font-size:14px; font-weight:700; }
 .aw-ad-chip select { background:transparent; font-weight:700; }
 .aw-ad-only-mobile { display:none; }
@@ -80,7 +80,7 @@
 .aw-ad-scrim { display:none; }
 
 @media (max-width: 860px) {
-  .aw-ad { grid-template-columns:minmax(0,1fr); height:calc(100dvh - 64px); }
+  .aw-ad { grid-template-columns:minmax(0,1fr); }
   /* "translate" (not "transform") so page entrance animations can't un-hide the drawer */
   .aw-ad-side { position:fixed; inset-block:0; inset-inline-start:0; width:min(300px,84vw); z-index:60; translate:-105% 0; visibility:hidden; transition:translate .25s ease, visibility .25s; box-shadow:0 10px 40px rgba(0,0,0,.25); }
   .aw-ad[dir="rtl"] .aw-ad-side { translate:105% 0; }
@@ -88,6 +88,9 @@
   .aw-ad-scrim { display:block; position:fixed; inset:0; z-index:55; background:rgba(0,0,0,.35); }
   .aw-ad-only-mobile { display:inline-flex; }
   .aw-ad-bar { justify-content:flex-start; }
+  .aw-ad-title { width:100%; }
+  .aw-ad-close { position:absolute; top:8px; inset-inline-end:8px; }
+  .aw-ad-main { position:relative; }
   .aw-ad-suggest { grid-template-columns:1fr; }
   .aw-ad-msg { max-width:96%; }
   .aw-ad-hint { display:none; }
@@ -97,3 +100,50 @@
 @keyframes aw-ad-pulse { 50% { box-shadow:0 0 0 8px rgba(192,57,43,.2); } }
 html.aw-calm .aw-ad *, html.aw-calm .aw-ad { animation:none !important; transition:none !important; }
 @media (prefers-reduced-motion: reduce) { .aw-ad *, .aw-ad { animation:none !important; transition:none !important; } }
+
+/* ---------- text colours (light) and dark mode ---------- */
+.aw-ad { color:#17251a; }
+.aw-ad select, .aw-ad input, .aw-ad textarea { color:inherit; color-scheme:light; }
+.aw-ad-chip, .aw-ad-suggest button, .aw-ad-context label, .aw-ad-msg.is-bot, .aw-ad-compose, .aw-ad-row > button:first-child { color:#17251a; }
+.aw-ad-compose textarea::placeholder, .aw-ad-context input::placeholder { color:#8a917f; }
+
+.dark .aw-ad { color:#e8efe6; }
+.dark .aw-ad select, .dark .aw-ad input, .dark .aw-ad textarea { color-scheme:dark; }
+.dark .aw-ad-side { background:#14201a; border-color:#2a3a30; }
+.dark .aw-ad-row > button:first-child { color:#e8efe6; }
+.dark .aw-ad-row:hover, .dark .aw-ad-row.is-active { background:#1f3326; }
+.dark .aw-ad-main { background:linear-gradient(#101813,#0d140f); }
+.dark .aw-ad-bar, .dark .aw-ad-compose-wrap { border-color:#2a3a30; background:transparent; }
+.dark .aw-ad-chip { background:#18251d; border-color:#33463a; color:#e8efe6; }
+.dark .aw-ad-chip select option { background:#18251d; color:#e8efe6; }
+.dark .aw-ad-welcome h2, .dark .aw-ad-notready h2 { color:#f1f6ef; }
+.dark .aw-ad-welcome > p, .dark .aw-ad-notready p { color:#b9c7bb; }
+.dark .aw-ad-suggest button { background:#18251d; border-color:#2f4335; color:#e8efe6; }
+.dark .aw-ad-suggest svg { color:#7fd08a; }
+.dark .aw-ad-suggest span { color:#c3d0c5; }
+.dark .aw-ad-context { background:#16241b; }
+.dark .aw-ad-context label { color:#e8efe6; }
+.dark .aw-ad-context select, .dark .aw-ad-context input { background:#0f1712; border-color:#33463a; color:#e8efe6; }
+.dark .aw-ad-context p, .dark .aw-ad-muted, .dark .aw-ad-side-title, .dark .aw-ad-note, .dark .aw-ad-hint, .dark .aw-ad-feedback { color:#9fb0a3; }
+.dark .aw-ad-msg.is-you { background:#2f7d3a; }
+.dark .aw-ad-msg.is-bot { background:#18251d; border-color:#2f4335; color:#e8efe6; }
+.dark .aw-ad-msg.is-bot .aw-ad-who { color:#7fd08a; }
+.dark .aw-ad-interp { color:#9fb0a3; }
+.dark .aw-ad-status { background:#1f3a26; color:#bfe6c4; }
+.dark .aw-ad-follow button { background:#1f3326; border-color:#33563d; color:#cfeccf; }
+.dark .aw-ad-sources a { color:#8cc4ff; }
+.dark .aw-ad-icon:hover { background:#24342a; }
+.dark .aw-ad-compose { background:#14201a; border-color:#33463a; color:#e8efe6; }
+.dark .aw-ad-compose textarea::placeholder { color:#7f9184; }
+.dark .aw-ad-tool { color:#bfe6c4; }
+.dark .aw-ad-tool:hover { background:#1f3326; }
+.dark .aw-ad-attach { background:#1b2a20; }
+.dark .aw-ad-error { background:#3a1612; color:#ffc9c0; }
+.dark .aw-ad-working { color:#bfe6c4; }
+.dark .aw-ad-notready { background:#14201a; border-color:#2a3a30; }
+.dark .aw-ad-link { color:#7fd08a; }
+
+/* title + close button in the chat's top bar */
+.aw-ad-title { display:flex; align-items:center; gap:8px; margin-inline-end:auto; font-weight:800; font-size:17px; color:#1f4f27; }
+.aw-ad-close { width:40px; height:40px; }
+.dark .aw-ad-title { color:#bfe6c4; }

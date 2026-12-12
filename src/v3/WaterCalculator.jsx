@@ -100,13 +100,14 @@ export default function WaterCalculator() {
 
   const place = places.find((p) => p.loc_id === locId);
 
+  const plat = place?.lat, plon = place?.lon;
   useEffect(() => {
-    if (!place) return;
+    if (plat == null || plon == null) return undefined;
     const ac = new AbortController();
     setWeek(null); setErr("");
-    fetchWeek(place.lat, place.lon, ac.signal).then(setWeek).catch((e) => { if (e.name !== "AbortError") setErr(e.message); });
+    fetchWeek(plat, plon, ac.signal).then(setWeek).catch((e) => { if (e.name !== "AbortError") setErr(e.message); });
     return () => ac.abort();
-  }, [place?.lat, place?.lon]);
+  }, [plat, plon]);
 
   const drumCusec = cusecFromDrum(Number(drumL), Number(drumS));
   const plan = useMemo(() => (week && crop ? fieldPlan({ cropId, sowDate, acres, cusec: Number(cusec), efficiency: Number(eff), days: week.next }) : null),

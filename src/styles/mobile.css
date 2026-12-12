@@ -1,0 +1,138 @@
+/* ==========================================================================
+   AgriWatch: phone and touch-screen comfort layer.
+   Loaded last (main.jsx). Only changes small screens and touch devices;
+   desktop with a mouse looks exactly as before.
+   ========================================================================== */
+
+/* A grid column never forces the page wider than the screen (tables, long words).
+   In Tailwind's base layer, so a page's own min-w-* class still wins. */
+@layer base {
+  .grid > * { min-width: 0; }
+}
+
+/* ---------- readable text on phones (labels were 8.5–11px) ---------- */
+@media (max-width: 640px) {
+  .text-\[10px\] { font-size: 11.5px; }
+  .text-\[11px\] { font-size: 12px; }
+
+  html .farmer-card-label,
+  html .public-card-label,
+  html .portal-metric-label,
+  html .pdma-hero-eyebrow,
+  html .farmer-hero-eyebrow,
+  html .public-hero-eyebrow,
+  html .pdma-hero-stat span,
+  html .farmer-hero-stat span,
+  html .public-hero-stat span,
+  html .aw-kind,
+  html .aw-map-eyebrow,
+  html .aw-panel-kicker,
+  html .aw-rank-title,
+  html .aw-legend p,
+  html .aw-legend-scale,
+  html .aw-kpi span,
+  html .aw-kpi em,
+  html .aw-sublist-title,
+  html .aw-sublist-row em,
+  html .aw-tip-hint,
+  html .loc-summary-kicker,
+  html .loc-chip-sub,
+  html .loc-combo-prov,
+  html .loc-combo-list li em,
+  html .loc-source,
+  html .farmer-live-pill,
+  html .farmer-location-pill,
+  html .farmer-data-tag,
+  html .farmer-mini-readout span,
+  html .farmer-mini-readout strong,
+  html .farmer-risk-ring span,
+  html .farmer-metric-live,
+  html .auth-label,
+  html .auth-divider,
+  html .password-rule,
+  html .awa-logo small,
+  html .awa-sources,
+  html .signup-progress-item,
+  html .signup-trust-chip,
+  html .gst-kicker,
+  html .gst-badge,
+  html .gst-brand small,
+  html .h3d-kicker,
+  html .h3d-brand-text small,
+  html .hm-chip,
+  html .aw-ring-label > span,
+  html .aw-panel-grid span,
+  html .aw-map-controls .aw-basemap button,
+  html .aw-map-tip.aw-sub-label,
+  html .iw-wprob,
+  html .aw-ad-privacy,
+  html .aw-spi-ticks {
+    font-size: 12px;
+    letter-spacing: .02em;
+  }
+  html .signup-step-badge { font-size: 11.5px; }
+  html .aw-ring-label > span, html .farmer-risk-ring span { font-size: 11px; }   /* inside a circle */
+
+  /* guest map: keep the legend above the map credits */
+  html .gst-legend { bottom: 1.9rem; }
+}
+
+/* ---------- finger-sized tap targets (touch screens only) ----------
+   In Tailwind's components layer: utility classes such as "hidden" or "sm:inline" still win. */
+@layer components {
+@media (pointer: coarse) {
+  /* small bordered buttons and chips: language/theme toggles, filter chips, map tabs */
+  .aw-seg button, .aw-pager, button.text-xs, a.text-xs.border, .btn-animated, .aw-basemap button,
+  .aw-map-controls button, .aw-row-link, select.text-xs {
+    min-height: 40px;
+  }
+  .aw-row-link { padding-block: 10px; }
+
+  /* text links that act as buttons ("Forgot password?", "Report a software issue", "Refresh") */
+  a.text-primary, button.text-primary, a.font-semibold.text-primary, .awa-muted-link, .awa-admin-link,
+  button.hover\:underline, a.hover\:underline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  /* table sort headers */
+  th button { min-height: 40px; }
+
+  /* "show password" eye inside the password box */
+  .relative > button.absolute.right-3 { min-width: 40px; min-height: 40px; display: grid; place-items: center; right: 2px; }
+}
+}
+
+/* map zoom buttons: Leaflet's own CSS has no layer, so this rule stays outside one too */
+@media (pointer: coarse) {
+  .leaflet-container.leaflet-touch .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 20px; }
+}
+
+/* ---------- bottom tab bar (portals, below 1024px) ---------- */
+.aw-tabbar { display: none; }
+@media (max-width: 1023px) {
+  .aw-tabbar {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--color-surface) 92%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--color-line);
+    box-shadow: 0 -8px 24px -18px rgba(0, 0, 0, .35);
+  }
+  .aw-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 54px; border-radius: 14px; font-size: 11.5px; font-weight: 700; line-height: 1.1;
+    color: color-mix(in oklab, var(--color-ink) 62%, transparent); text-align: center;
+    -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s;
+  }
+  .aw-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
+  .aw-tabbar[dir="rtl"] .aw-tab { font-size: 12.5px; }
+  .aw-tab.is-active { color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 12%, transparent); }
+  .aw-tab:active { transform: scale(.96); }
+
+  /* room for the bar, and lift floating buttons above it */
+  .dashboard-shell .dashboard-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html .chatw-root { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}

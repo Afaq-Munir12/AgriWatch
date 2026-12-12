@@ -1,5 +1,6 @@
 import { PortalOutlet } from "../components/PortalMotion";
 import Sidebar from "../components/Sidebar";
+import MobileTabBar from "../components/MobileTabBar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
   LayoutDashboard, Map, TrendingUp, Bell, FileWarning, FileText, GitCompare, Settings, Bug, Target,
@@ -22,10 +23,19 @@ const navItems = [
   { to: "/settings", labelKey: "navSettings", icon: Settings },
 ];
 
+// Bottom tab bar on phones: the most-used pages (the rest are under "More").
+const TABS = [
+  { to: "", icon: LayoutDashboard, en: "Overview", ur: "جائزہ" },
+  { to: "/map", icon: Map, en: "Map", ur: "نقشہ" },
+  { to: "/alerts", icon: Bell, en: "Alerts", ur: "الرٹس" },
+  { to: "/complaints", icon: FileWarning, en: "Complaints", ur: "شکایات" },
+];
+
 export default function AdminLayout() {
   return (
     <MobileNavProvider>
     <div data-portal="pdma" className="dashboard-shell flex min-h-screen bg-paper">
+      <MobileTabBar tabs={TABS} basePath="/pdma" />
       <Sidebar navItems={navItems} roleLabelKey="roleAdmin" basePath="/pdma" />
       <div className="flex-1 min-w-0 dashboard-content">
         <PortalOutlet portal="pdma" />
