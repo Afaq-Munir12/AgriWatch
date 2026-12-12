@@ -121,3 +121,7 @@ details.iw-card[open] > summary::after { transform:rotate(180deg); }
 @keyframes iw-wave { to { transform:translateX(20px); } }
 html.aw-calm .iw-root *, html.aw-calm .iw-root { animation:none !important; transition:none !important; }
 @media (prefers-reduced-motion: reduce) { .iw-root *, .iw-root { animation:none !important; transition:none !important; } }
+
+/* keep dark text on the white cards when the portal is in dark mode */
+.iw-card, .iw-detail, .iw-day, .iw-wday, .iw-totals > div, .iw-tips li { color:#17251a; }
+.iw-card select, .iw-card input { color:#17251a; color-scheme:light; }

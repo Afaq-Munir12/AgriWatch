@@ -54,7 +54,7 @@ export async function savePlan(userId, plan) {
     let { data, error } = await q;
     if (error && /field_lat|field_lon/.test(error.message || "")) {
       // table created before the map columns existed: save without them
-      const { field_lat, field_lon, ...rest } = row; // eslint-disable-line no-unused-vars
+      const { field_lat, field_lon, ...rest } = row;
       ({ data, error } = plan.id && !String(plan.id).startsWith("local-")
         ? await supabase.from("irrigation_plans").update(rest).eq("id", plan.id).select().single()
         : await supabase.from("irrigation_plans").insert(rest).select().single());

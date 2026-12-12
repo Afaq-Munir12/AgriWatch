@@ -3,19 +3,15 @@ import {
   ArrowUp, Camera, Check, Droplets, History, Leaf, LoaderCircle, MessageSquare, Mic, Paperclip, Plus, Sprout, Square,
   ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
-import Topbar from "../components/Topbar";
-import { useLanguage } from "../i18n/LanguageContext";
-import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
-import { getMyFields } from "../services/farmerFieldService";
-import { v3 } from "./api";
-import { findCrop } from "./crops/cropTable";
-import { ADVISORY_CONFIGURED, ADVISORY_CROPS, request, upload } from "./advisory/advisoryApi";
-import { useRecorder } from "./advisory/useRecorder";
-import "./advisory.css";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { findCrop } from "../crops/cropTable";
+import { ADVISORY_CROPS, request, upload } from "./advisoryApi";
+import { useRecorder } from "./useRecorder";
+import "../advisory.css";
 
 const T = {
   title: { en: "Ask AgriWatch", ur: "AgriWatch سے پوچھیں" },
-  sub: { en: "Ask about your crop by text, photo or voice", ur: "اپنی فصل کے بارے میں لکھ کر، تصویر یا آواز سے پوچھیں" },
+  close: { en: "Close chat", ur: "چیٹ بند کریں" },
   hello: { en: "How can we help your crop today?", ur: "آج آپ کی فصل کے لیے کیا مدد کریں؟" },
   helloSub: { en: "Type a question, send a photo of the plant, or record your voice.", ur: "سوال لکھیں، پودے کی تصویر بھیجیں یا اپنی آواز ریکارڈ کریں۔" },
   crop: { en: "Crop", ur: "فصل" }, district: { en: "District", ur: "ضلع" }, any: { en: "Not specified", ur: "نہیں بتایا" },
@@ -41,8 +37,6 @@ const T = {
   general: { en: "General guidance only. For pesticide or fertiliser doses, ask your local agriculture officer.", ur: "صرف عمومی رہنمائی۔ زہر یا کھاد کی مقدار کے لیے اپنے زرعی افسر سے پوچھیں۔" },
   privacy: { en: "Questions and photos are processed by Google Gemini on the assistant server. Uploads are deleted after 24 hours.", ur: "سوال اور تصاویر معاون سرور پر Google Gemini سے پروسیس ہوتی ہیں۔ اپ لوڈ 24 گھنٹے بعد حذف ہو جاتے ہیں۔" },
   answerLang: { en: "Answer in", ur: "جواب کی زبان" },
-  notReady: { en: "The assistant is being set up", ur: "معاون ابھی تیار کیا جا رہا ہے" },
-  notReadyBody: { en: "AgriWatch's chat assistant isn't connected on this website yet. Until then, use your forecast, irrigation schedule and crop calendar.", ur: "AgriWatch کا چیٹ معاون ابھی اس ویب سائٹ سے منسلک نہیں۔ تب تک اپنی پیشگوئی، آبپاشی شیڈول اور فصل کیلنڈر استعمال کریں۔" },
   delete: { en: "Delete chat", ur: "گفتگو حذف کریں" },
   remove: { en: "Remove", ur: "ہٹائیں" },
   photoQ: { en: "[Photo question]", ur: "[تصویر والا سوال]" }, audioQ: { en: "[Voice question]", ur: "[آواز والا سوال]" },
@@ -75,15 +69,16 @@ function Attachment({ file, onRemove, label }) {
   );
 }
 
-export default function AdvisoryChat() {
+// Full chat (history, photo, voice, sources, feedback). Opened from the chat button on
+// Crop Recommendations; the page passes the farmer's district and crop.
+export default function AdvisoryChatPanel({ onClose, district: initialDistrict = "", crop: initialCrop = "" }) {
   const { lang } = useLanguage();
   const ur = lang === "ur";
   const t = (k) => (T[k] ? T[k][lang] || T[k].en : k);
-  const { user } = useSupabaseAuth();
 
   const [answerLang, setAnswerLang] = useState(ur ? "ur" : "en");
-  const [crop, setCrop] = useState("");
-  const [district, setDistrict] = useState("");
+  const [crop, setCrop] = useState(() => findCrop(initialCrop)?.id || "");
+  const [district, setDistrict] = useState(initialDistrict);
   const [chats, setChats] = useState([]);
   const [moreChats, setMoreChats] = useState(false);
   const [conversation, setConversation] = useState(null);
@@ -104,32 +99,14 @@ export default function AdvisoryChat() {
   const lock = useRef(false);
   const recorder = useRecorder(selectFile, setError);
 
-  // Fill the context from AgriWatch: the farmer's district and their first matching crop.
-  useEffect(() => {
-    const ac = new AbortController();
-    v3("farmer", "directory", ac.signal).then((d) => {
-      const items = d.items || [];
-      const name = (items.find((x) => x.loc_id === d.district_id) || items.find((x) => x.level === "district"))?.name;
-      if (name) setDistrict((cur) => cur || name);
-    }).catch(() => {});
-    return () => ac.abort();
-  }, []);
-  useEffect(() => {
-    if (!user?.id) return;
-    getMyFields(user.id).then((fields) => {
-      const hit = (fields || []).map((f) => findCrop(f.crop)?.id).find((id) => ADVISORY_CROPS.includes(id));
-      if (hit) setCrop((cur) => cur || hit);
-    }).catch(() => {});
-  }, [user?.id]);
-
   async function loadChats(append = false) {
     try {
       const data = await request(`/conversations?limit=30&offset=${append ? chats.length : 0}`);
       setChats((prev) => (append ? [...prev, ...data.items] : data.items));
       setMoreChats(data.items.length === 30);
-    } catch (e) { if (e.code !== "not_configured") setError(e.message); }
+    } catch (e) { setError(e.message); }
   }
-  useEffect(() => { if (user && ADVISORY_CONFIGURED) loadChats(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadChats(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the chat first opens
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
 
   function selectFile(selected) {
@@ -181,7 +158,7 @@ export default function AdvisoryChat() {
         setPending(submitted);
       }
       setPhase(t("thinking"));
-      const answer = await request("/chat", { method: "POST", body: submitted });
+      const answer = await request("/chat", { method: "POST", body: submitted, timeout: 110000 });
       setMessages((prev) => [...prev,
         { id: submitted.client_request_id, role: "user", content: submitted.message || (file?.type.startsWith("image/") ? t("photoQ") : t("audioQ")) },
         { id: answer.message_id, role: "assistant", content: answer.answer, response: answer },
@@ -213,25 +190,8 @@ export default function AdvisoryChat() {
 
   const locked = busy || Boolean(pending) || recorder.recording || recorder.requesting;
 
-  if (!ADVISORY_CONFIGURED) {
-    return (
-      <>
-        <Topbar title={t("title")} subtitle={t("sub")} />
-        <main className="farmer-page p-4 sm:p-8" dir={ur ? "rtl" : "ltr"}>
-          <div className="aw-ad-notready">
-            <span className="aw-ad-mark"><MessageSquare size={30} aria-hidden="true" /></span>
-            <h2>{t("notReady")}</h2>
-            <p>{t("notReadyBody")}</p>
-          </div>
-        </main>
-      </>
-    );
-  }
-
   return (
-    <>
-      <Topbar title={t("title")} subtitle={t("sub")} />
-      <main className="farmer-page aw-ad" dir={ur ? "rtl" : "ltr"}>
+    <div className="aw-ad" dir={ur ? "rtl" : "ltr"}>
         {/* ---------- history ---------- */}
         <aside className={`aw-ad-side ${showHistory ? "is-open" : ""}`} aria-label={t("chats")}>
           <button type="button" className="aw-ad-new" onClick={newChat} disabled={locked}><Plus size={18} aria-hidden="true" />{t("newChat")}</button>
@@ -252,6 +212,7 @@ export default function AdvisoryChat() {
         {/* ---------- chat ---------- */}
         <section className="aw-ad-main">
           <div className="aw-ad-bar">
+            <div className="aw-ad-title"><Leaf size={18} aria-hidden="true" />{t("title")}</div>
             <button type="button" className="aw-ad-chip aw-ad-only-mobile" onClick={() => setShowHistory(true)}><History size={16} aria-hidden="true" />{t("chats")}</button>
             <button type="button" className="aw-ad-chip aw-ad-only-mobile" onClick={newChat} disabled={locked}><Plus size={16} aria-hidden="true" />{t("newChat")}</button>
             <label className="aw-ad-chip">
@@ -262,6 +223,7 @@ export default function AdvisoryChat() {
                 <option value="en">English</option>
               </select>
             </label>
+            <button type="button" className="aw-ad-icon aw-ad-close" onClick={onClose} aria-label={t("close")} title={t("close")}><X size={20} /></button>
           </div>
 
           <div className="aw-ad-scroll">
@@ -284,7 +246,7 @@ export default function AdvisoryChat() {
                   <label>{t("crop")}
                     <select value={crop} disabled={locked || Boolean(conversation)} onChange={(e) => setCrop(e.target.value)}>
                       <option value="">{t("any")}</option>
-                      {ADVISORY_CROPS.map((c) => <option key={c} value={c}>{CROP_NAMES[c]?.[lang] || c}</option>)}
+                      {[...new Set([...ADVISORY_CROPS, crop].filter(Boolean))].map((c) => <option key={c} value={c}>{CROP_NAMES[c]?.[lang] || findCrop(c)?.[lang] || c}</option>)}
                     </select>
                   </label>
                   <label>{t("district")}
@@ -371,7 +333,6 @@ export default function AdvisoryChat() {
             <p className="aw-ad-privacy">{t("privacy")}</p>
           </div>
         </section>
-      </main>
-    </>
+    </div>
   );
 }

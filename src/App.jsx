@@ -41,7 +41,6 @@ import FarmerHome from "./pages/farmer/FarmerHome";
 import CropRecommendations from "./pages/farmer/CropRecommendations";
 import WaterCalculator from "./v3/WaterCalculator";
 import IrrigationPlanner from "./v3/IrrigationPlanner";
-import AdvisoryChat from "./v3/AdvisoryChat";
 import YieldRisk from "./pages/farmer/YieldRisk";
 import FarmerAlerts from "./pages/farmer/FarmerAlerts";
 import FarmerComplaints from "./pages/farmer/FarmerComplaints";
@@ -110,7 +109,6 @@ export default function App() {
             <Route path="/farmer/irrigation" element={<WaterCalculator />} />
             <Route path="/farmer/water" element={<WaterCalculator />} />
             <Route path="/farmer/schedule" element={<IrrigationPlanner />} />
-            <Route path="/farmer/assistant" element={<AdvisoryChat />} />
             <Route path="/farmer/yield-risk" element={<YieldRisk />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />
             <Route path="/farmer/accuracy" element={<ForecastAccuracy />} />
