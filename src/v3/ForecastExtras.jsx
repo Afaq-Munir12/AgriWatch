@@ -73,7 +73,7 @@ export function DroughtNowCard({ drought, lang }) {
     <Card className="aw-cond aw-now">
       <div className="aw-cond-head"><Droplets size={18} /><h4>{ur ? "اس وقت خشک سالی" : "Drought now"}</h4><Tag tone="measured">Measured · not a forecast</Tag></div>
       {!drought ? (
-        <p className="aw-cond-empty">The drought monitor appears after its first monthly update (NASA IMERG rainfall, SPI-6).</p>
+        <p className="aw-cond-empty">The drought monitor appears after its first monthly update (NASA IMERG rainfall, SPI-3 and SPI-6).</p>
       ) : !c ? (
         <p className="aw-cond-empty">Not assessed for {month(drought.month)}: this place normally gets almost no rain in these months, so a drought index would not be meaningful. See the 30-day rainfall below.</p>
       ) : (

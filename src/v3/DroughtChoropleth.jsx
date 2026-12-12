@@ -583,7 +583,7 @@ export default function DroughtChoropleth({
         {/* national: most at-risk districts */}
         {national && !selected && ranking.length > 0 && (
           <div className="aw-rank">
-            <p className="aw-rank-title">{ranking[0]?.s.observed ? "Driest districts (lowest SPI-6)" : "Highest risk districts"}</p>
+            <p className="aw-rank-title">{ranking[0]?.s.observed ? "Driest districts (lowest SPI)" : "Highest risk districts"}</p>
             {ranking.map(({ id, s, name }, i) => (
               <button key={id} onClick={() => selectDistrict(id)} style={{ animationDelay: `${i * 60}ms` }}>
                 <i style={{ background: colors[s.group] }} />
@@ -615,7 +615,7 @@ export default function DroughtChoropleth({
                 <div className="aw-panel-grid">
                   <div><span>SPI condition</span><strong>{sel.spi == null ? "—" : SPI_LABELS[sel.spi]}</strong></div>
                   {modes.includes("probability") && <div><span>Highest in district</span><strong>{pct(sel.pMax)}</strong></div>}
-                  {sel.observed && <div><span>Lowest SPI-6</span><strong>{Number.isFinite(sel.spiMin) ? sel.spiMin.toFixed(2) : "—"}</strong></div>}
+                  {sel.observed && <div><span>Lowest SPI</span><strong>{Number.isFinite(sel.spiMin) ? sel.spiMin.toFixed(2) : "—"}</strong></div>}
                   {subRows.length > 0 && <div><span>Sub-areas shown</span><strong>{subRows.length}</strong></div>}
                   {subRows.length > 0 && <div><span>With warnings</span><strong>{subRows.filter((r) => Number(r.warning_group) >= 1).length}</strong></div>}
                 </div>

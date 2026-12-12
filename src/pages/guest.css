@@ -1,0 +1,109 @@
+/* ============================================================
+   Guest preview page — dark green, matches the home page
+   ============================================================ */
+.gst-page {
+  min-height: 100vh; color: #eef6ee;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(111, 179, 63, .18), transparent 60%),
+    radial-gradient(40rem 30rem at -10% 110%, rgba(242, 194, 48, .07), transparent 60%),
+    linear-gradient(180deg, #04120b, #020a06);
+}
+.gst-nav {
+  position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .75rem clamp(1rem, 3vw, 2rem); background: rgba(3, 14, 8, .6); backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.gst-brand { display: inline-flex; align-items: center; gap: .6rem; }
+.gst-brand img { width: 2.3rem; height: 2.3rem; border-radius: 999px; object-fit: cover; border: 2px solid rgba(183, 240, 140, .5); box-shadow: 0 0 18px rgba(143, 206, 91, .45); }
+.gst-brand span { display: flex; flex-direction: column; line-height: 1.05; }
+.gst-brand b { color: #fff; font-weight: 700; }
+.gst-brand small { font-size: .6rem; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: #b7f08c; }
+.gst-tool { background: rgba(255, 255, 255, .06) !important; border-color: rgba(255, 255, 255, .14) !important; color: #e7f3e7 !important; }
+.gst-ghost { align-items: center; padding: .5rem .9rem; border-radius: .8rem; font-size: .88rem; font-weight: 600; color: rgba(238, 246, 238, .78); border: 1px solid rgba(255, 255, 255, .14); transition: background-color .2s ease, color .2s ease; }
+.gst-ghost:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.gst-cta {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1rem; border-radius: .85rem; font-weight: 700; font-size: .88rem; color: #04120b;
+  background: linear-gradient(135deg, #b7f08c, #6fb33f); box-shadow: 0 10px 28px -12px rgba(143, 206, 91, .85);
+  transition: transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s ease;
+}
+.gst-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -12px rgba(143, 206, 91, .95); }
+.gst-cta-lg { padding: .75rem 1.25rem; font-size: .95rem; }
+
+.gst-head { max-width: 76rem; margin: 0 auto; padding: 2.2rem clamp(1rem, 3vw, 2rem) 1.2rem; animation: gst-rise .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+.gst-kicker { display: inline-flex; align-items: center; gap: .45rem; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #b7f08c; padding: .35rem .75rem; border-radius: 999px; background: rgba(143, 206, 91, .1); border: 1px solid rgba(143, 206, 91, .28); }
+.gst-head h1 { margin-top: .9rem; font-size: clamp(1.6rem, 3.4vw, 2.5rem); line-height: 1.12; font-weight: 600; color: #fff; max-width: 44rem; }
+.gst-lead { margin-top: .7rem; max-width: 42rem; color: rgba(238, 246, 238, .72); line-height: 1.65; }
+.gst-month { margin-top: .8rem; display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: rgba(238, 246, 238, .7); }
+.gst-month b { color: #fff; }
+.i18n-ur .gst-kicker { letter-spacing: 0; font-size: 13px; }
+.i18n-ur .gst-head h1 { line-height: 1.6; }
+
+.gst-main { max-width: 76rem; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2rem) 3rem; display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 980px) { .gst-main { grid-template-columns: 1fr; } }
+
+.gst-map-wrap { position: relative; border-radius: 1.4rem; overflow: hidden; border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 30px 70px -35px rgba(0, 0, 0, .9); animation: gst-rise .8s cubic-bezier(.22, 1, .36, 1) backwards .1s; }
+.gst-map { height: min(72vh, 640px); min-height: 420px; width: 100%; background: #07140d; }
+@media (max-width: 980px) { .gst-map { height: 58vh; min-height: 360px; } }
+.gst-map .leaflet-control-zoom a { background: rgba(3, 14, 8, .85); color: #e7f3e7; border-color: rgba(255, 255, 255, .12); }
+.gst-map .leaflet-control-attribution { background: rgba(3, 14, 8, .7); color: rgba(238, 246, 238, .55); }
+.gst-map .leaflet-control-attribution a { color: #b7f08c; }
+.gst-pin { animation: gst-pin 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes gst-pin { 0% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, .7)); } 70% { filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0)); } 100% { filter: none; } }
+.gst-label.leaflet-tooltip { background: rgba(3, 14, 8, .88); color: #fff; border: 1px solid rgba(183, 240, 140, .35); border-radius: .6rem; padding: .25rem .55rem; font-size: .8rem; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .9); }
+.gst-label.leaflet-tooltip::before { display: none; }
+.gst-label span { color: #b7f08c; font-weight: 700; margin-inline-start: .3rem; }
+.gst-tooltip.leaflet-tooltip { background: rgba(3, 14, 8, .92); color: #eef6ee; border: 1px solid rgba(255, 255, 255, .15); border-radius: .6rem; font-size: .78rem; }
+.gst-legend { position: absolute; left: .8rem; bottom: .8rem; z-index: 500; display: flex; flex-wrap: wrap; gap: .5rem .9rem; padding: .5rem .75rem; border-radius: .8rem; background: rgba(3, 14, 8, .82); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(8px); font-size: .75rem; color: rgba(238, 246, 238, .85); }
+.gst-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.gst-legend i { width: .7rem; height: .7rem; border-radius: 3px; display: inline-grid; place-items: center; }
+.gst-legend-lock { background: #0c1f14 !important; border: 1px solid rgba(183, 240, 140, .3); width: 1rem !important; height: 1rem !important; color: rgba(238, 246, 238, .7); }
+
+.gst-side { display: flex; flex-direction: column; gap: 1rem; }
+.gst-cards { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+@media (max-width: 520px) { .gst-cards { grid-template-columns: 1fr; } }
+.gst-card {
+  text-align: start; padding: .9rem 1rem; border-radius: 1.1rem; color: inherit; cursor: pointer;
+  background: linear-gradient(160deg, rgba(10, 34, 20, .7), rgba(3, 14, 8, .6)); border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: inset 3px 0 0 var(--c);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), border-color .25s ease, background-color .25s ease;
+  animation: gst-rise .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.15s + var(--i) * 80ms);
+}
+html[dir="rtl"] .gst-card { box-shadow: inset -3px 0 0 var(--c); }
+.gst-card:hover { transform: translateY(-3px); border-color: rgba(183, 240, 140, .35); }
+.gst-card.is-on { border-color: var(--c); background: linear-gradient(160deg, rgba(16, 48, 28, .85), rgba(5, 20, 12, .75)); }
+.gst-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .4rem; }
+.gst-card-name { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-weight: 700; color: #fff; }
+.gst-card-name small { width: 100%; font-weight: 500; font-size: .72rem; color: rgba(238, 246, 238, .55); }
+.gst-badge { font-size: .68rem; font-weight: 700; padding: .2rem .5rem; border-radius: 999px; color: #04120b; background: var(--c); white-space: nowrap; }
+.gst-chance { margin-top: .55rem; display: flex; align-items: baseline; gap: .45rem; }
+.gst-chance b { font-family: var(--font-display, inherit); font-size: 1.9rem; font-weight: 700; color: #fff; line-height: 1; }
+.gst-chance span { font-size: .72rem; color: rgba(238, 246, 238, .6); line-height: 1.3; }
+.gst-meter { margin-top: .45rem; height: .35rem; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.gst-meter i { display: block; height: 100%; border-radius: inherit; background: var(--c); animation: gst-grow 1s cubic-bezier(.22, 1, .36, 1) backwards .3s; transform-origin: left; }
+html[dir="rtl"] .gst-meter i { transform-origin: right; }
+@keyframes gst-grow { from { transform: scaleX(0); } }
+.gst-facts { margin-top: .6rem; display: grid; gap: .3rem; font-size: .76rem; }
+.gst-facts div { display: flex; justify-content: space-between; gap: .5rem; }
+.gst-facts dt { display: inline-flex; align-items: center; gap: .3rem; color: rgba(238, 246, 238, .58); }
+.gst-facts dd { color: #fff; font-weight: 600; text-align: end; }
+.gst-facts small { color: rgba(238, 246, 238, .55); font-weight: 500; }
+.gst-muted { margin-top: .6rem; font-size: .8rem; color: rgba(238, 246, 238, .55); }
+
+.gst-more {
+  position: relative; overflow: hidden; padding: 1.3rem 1.3rem 1.2rem; border-radius: 1.3rem;
+  background: linear-gradient(150deg, rgba(143, 206, 91, .16), rgba(242, 194, 48, .08) 60%, rgba(3, 14, 8, .6));
+  border: 1px solid rgba(183, 240, 140, .28); animation: gst-rise .7s cubic-bezier(.22, 1, .36, 1) backwards .5s;
+}
+.gst-more::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 16rem; height: 16rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(183, 240, 140, .22), transparent); pointer-events: none; }
+.gst-more-lock { width: 2.4rem; height: 2.4rem; border-radius: .8rem; display: grid; place-items: center; color: #04120b; background: linear-gradient(135deg, #d9ffb8, #8fce5b); box-shadow: 0 8px 20px -8px rgba(143, 206, 91, .9); }
+.gst-more h2 { margin-top: .8rem; font-size: 1.25rem; font-weight: 600; color: #fff; }
+.gst-more p { margin-top: .3rem; font-size: .88rem; color: rgba(238, 246, 238, .75); line-height: 1.55; }
+.gst-more ul { margin-top: .8rem; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .8rem; font-size: .82rem; color: rgba(238, 246, 238, .88); }
+.gst-more li { display: flex; align-items: center; gap: .4rem; }
+.gst-more li svg { color: #b7f08c; flex: none; }
+.gst-more-btns { position: relative; z-index: 1; margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .6rem; }
+.gst-note { display: flex; align-items: center; gap: .35rem; font-size: .72rem; color: rgba(238, 246, 238, .45); }
+
+@keyframes gst-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+html.aw-calm .gst-page *, html.aw-calm .gst-page *::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .gst-page *, .gst-page *::before { animation: none !important; } }

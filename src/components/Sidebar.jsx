@@ -4,6 +4,7 @@ import logo from "../assets/logo.jpeg";
 import { useLanguage } from "../i18n/LanguageContext";
 import LanguageToggle from "./LanguageToggle";
 import ThemeToggle from "./ThemeToggle";
+import MotionToggle from "./MotionToggle";
 import { useMobileNav } from "./MobileNavContext";
 
 export default function Sidebar({ navItems, roleLabelKey, basePath }) {
@@ -92,6 +93,7 @@ export default function Sidebar({ navItems, roleLabelKey, basePath }) {
           <div className="grid grid-cols-2 gap-2">
             <LanguageToggle className="!bg-white/10 !border-white/10 !text-mist hover:!bg-white/15 justify-center" />
             <ThemeToggle className="!bg-white/10 !border-white/10 !text-mist hover:!bg-white/15 justify-center" />
+            <MotionToggle className="col-span-2 !bg-white/10 !border-white/10 !text-mist hover:!bg-white/15" />
           </div>
           <Link to="/" className="flex items-center gap-3 text-mist/70 hover:text-mist text-sm min-w-0">
             <LogOut size={16} className="shrink-0" /> <span className="min-w-0 truncate">{t("exitToHome")}</span>

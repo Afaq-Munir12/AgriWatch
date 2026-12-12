@@ -47,7 +47,7 @@ export default function AuthBrandPanel({ mode = "login", highlight = "", steps }
       <div className="awa-brand-copy">
         <span className={`awa-live ${live ? "is-live" : ""}`}>
           <i />
-          {live ? `Live · forecasts for ${month}${rainDay ? ` · rainfall to ${rainDay}` : ""}` : live === false ? "Monthly forecasts · daily rainfall" : "Connecting to the forecast network…"}
+          {live && month ? `Live · forecasts for ${month}${rainDay ? ` · rainfall to ${rainDay}` : ""}` : live === false || live ? "Monthly forecasts · daily rainfall" : "Connecting to the forecast network…"}
         </span>
         <h2>{headline}</h2>
         <p>{sub}</p>

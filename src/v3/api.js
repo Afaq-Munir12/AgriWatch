@@ -150,12 +150,14 @@ export function cropToRow(c, loc = {}) {
            risk_level: c.risk_level, p_serious: c.p_serious, method: c.method, target_date: String(c.target_month || "").slice(0, 10) };
 }
 
-// Observed drought (SPI-6 from NASA IMERG). Not assessed → no row (shown as "no data").
+// Observed drought (SPI-3 / SPI-6 from NASA IMERG; the level is the worse of the two). Not assessed → no row.
 // Levels: 0 no drought · 1 drought watch (mildly dry, SPI −0.5…−1) · 2 moderate · 3 severe/extreme
 const DROUGHT_GROUP = { mild: 1, moderate: 2, severe: 3, extreme: 3 };
 export function droughtToRow(d, loc = {}) {
   if (!d || !d.assessed || d.category === "not assessed") return null;
-  const spi = d.spi_6 ?? d.spi_3;
+  // the driest of the two windows, matching how the level is set
+  const both = [d.spi_3, d.spi_6].filter((v) => v != null && Number.isFinite(Number(v))).map(Number);
+  const spi = both.length ? Math.min(...both) : null;
   const group = DROUGHT_GROUP[d.category] ?? 0;
   return { ...loc, loc_id: d.loc_id, warning_group: group, binary_warning: group >= 2, severe_warning: group >= 3, watch: group === 1,
            p_drought: null, predicted_spi: spi, predicted_class_from_spi: spiClassOf(spi), spi_3: d.spi_3, spi_6: d.spi_6,

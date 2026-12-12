@@ -35,7 +35,9 @@ const dict = {
   navHome: { en: "Home", ur: "ہوم" },
   navAccuracy: { en: "Forecast accuracy", ur: "پیش گوئی کی درستگی" },
   navCropRecommendations: { en: "Crop Recommendations", ur: "فصل کی تجاویز" },
-  navIrrigationScheduler: { en: "Irrigation Scheduler", ur: "آبپاشی شیڈول" },
+  navIrrigationScheduler: { en: "Water calculator", ur: "پانی کا حساب" },
+  navIrrigationPlan: { en: "Irrigation schedule", ur: "آبپاشی کا شیڈول" },
+  navAssistant: { en: "Ask AgriWatch", ur: "AgriWatch سے پوچھیں" },
   navYieldRisk: { en: "Yield Risk", ur: "پیداواری خطرہ" },
   navCropCalendar: { en: "Crop Calendar", ur: "فصل کیلنڈر" },
 

@@ -2,12 +2,14 @@ import { PortalOutlet } from "../components/PortalMotion";
 import Sidebar from "../components/Sidebar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Sprout, Droplets, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug, Target,
+  LayoutDashboard, Sprout, Droplets, CalendarClock, MessageCircle, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug, Target,
 } from "lucide-react";
 
 const navItems = [
   { to: "", labelKey: "navHome", icon: LayoutDashboard },
+  { to: "/assistant", labelKey: "navAssistant", icon: MessageCircle },
   { to: "/crops", labelKey: "navCropRecommendations", icon: Sprout },
+  { to: "/schedule", labelKey: "navIrrigationPlan", icon: CalendarClock },
   { to: "/irrigation", labelKey: "navIrrigationScheduler", icon: Droplets },
   { to: "/yield-risk", labelKey: "navYieldRisk", icon: TrendingDown },
   { to: "/alerts", labelKey: "navAlerts", icon: Bell },

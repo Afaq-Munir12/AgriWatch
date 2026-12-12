@@ -1,0 +1,140 @@
+/* ============================================================
+   AgriWatch — motion layer v2 (loaded after portal-motion.css)
+   Adds animation to the pages the first layer did not reach:
+   sign-in / sign-up / complete-profile, the area setup card,
+   the water calculator and every Tailwind card, plus number
+   count-ups, smooth map colour changes, open/close of details,
+   dialogs and danger pulses.
+   Two off switches: the OS "reduce motion" setting, and the
+   in-app "Calm" toggle (html.aw-calm) for slow phones.
+   ============================================================ */
+
+/* ---------- auth pages ---------- */
+.awa-brand-copy > * { animation: aw2-rise .7s var(--aw-ease) backwards; }
+.awa-brand-copy > *:nth-child(2) { animation-delay: .08s; }
+.awa-brand-copy > *:nth-child(3) { animation-delay: .16s; }
+.awa-brand-copy > *:nth-child(n+4) { animation-delay: .24s; }
+.awa-points li, .awa-steps li { animation: aw2-slide-in .6s var(--aw-ease) backwards; }
+.awa-points li:nth-child(1), .awa-steps li:nth-child(1) { animation-delay: .30s; }
+.awa-points li:nth-child(2), .awa-steps li:nth-child(2) { animation-delay: .40s; }
+.awa-points li:nth-child(3), .awa-steps li:nth-child(3) { animation-delay: .50s; }
+.awa-points li:nth-child(4), .awa-steps li:nth-child(4) { animation-delay: .60s; }
+.awa-points li { transition: transform .3s var(--aw-ease), background-color .3s ease; }
+.awa-points li:hover { transform: translateX(4px); background: rgba(255, 255, 255, .09); }
+.awa-point-icon { animation: aw2-bob 4s ease-in-out infinite; }
+.awa-points li:nth-child(2) .awa-point-icon { animation-delay: -1.3s; }
+.awa-points li:nth-child(3) .awa-point-icon { animation-delay: -2.6s; }
+.awa-brand-map { animation: aw2-map-drift 18s ease-in-out infinite; }
+.awa-brand-glow { animation: aw2-glow 9s ease-in-out infinite; }
+
+.awa-card { animation: aw2-card-in .75s var(--aw-ease) backwards .08s; }
+.awa-card-head > * { animation: aw2-rise .6s var(--aw-ease) backwards; }
+.awa-card-head > *:nth-child(2) { animation-delay: .14s; }
+.awa-card-head > *:nth-child(3) { animation-delay: .2s; }
+.awa-roles > * { animation: aw2-pop .55s var(--aw-spring) backwards; }
+.awa-roles > *:nth-child(1) { animation-delay: .22s; }
+.awa-roles > *:nth-child(2) { animation-delay: .29s; }
+.awa-roles > *:nth-child(3) { animation-delay: .36s; }
+.awa-roles > * { transition: transform .25s var(--aw-ease), box-shadow .25s ease, border-color .25s ease; }
+.awa-roles > *:hover { transform: translateY(-3px); }
+.awa-card form > *, .awa-card .loc-summary { animation: aw2-rise .55s var(--aw-ease) backwards; animation-delay: calc(.28s + var(--aw2-i, 0) * 40ms); }
+.awa-topbar, .awa-mobile-logo { animation: aw2-fade .6s ease backwards; }
+
+/* inputs: soft focus glow everywhere */
+.awa-card input:focus, .awa-card select:focus, .form-input:focus, main input:focus, main select:focus {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 18%, transparent);
+}
+
+/* primary buttons: light sweep on hover */
+.auth-primary-btn, .awa-card button[type="submit"] { position: relative; overflow: hidden; }
+.auth-primary-btn::after, .awa-card button[type="submit"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+.auth-primary-btn:hover::after, .awa-card button[type="submit"]:hover::after { animation: aw2-sweep .8s ease; }
+
+/* ---------- location picker / area setup / chips ---------- */
+.loc-summary { animation: aw2-pop .5s var(--aw-spring) backwards; }
+.aw-area-setup { animation: aw2-card-in .7s var(--aw-ease) backwards; }
+.aw-area-bar { animation: aw2-fade .5s ease backwards; }
+.aw-sublist > * { animation: aw2-pop .4s var(--aw-ease) backwards; animation-delay: calc(var(--aw2-i, 0) * 30ms); }
+main button[aria-pressed], .aw-chip, .aw-seg button { transition: background-color .25s ease, color .25s ease, transform .2s var(--aw-ease), box-shadow .25s ease; }
+main button[aria-pressed]:active, .aw-chip:active, .aw-seg button:active { transform: scale(.96); }
+
+/* ---------- severity: danger badges breathe ---------- */
+span.rounded-full.text-danger, span.rounded-full.text-\[\#7A1F13\] { animation: aw2-hot 2.4s ease-out infinite; }
+.aw-status[data-hot="1"] { animation: aw2-hot 2.4s ease-out infinite; }
+
+/* ---------- maps: colours glide when a layer or month changes ---------- */
+.leaflet-container path.leaflet-interactive { transition: fill .55s ease, fill-opacity .55s ease, stroke-width .2s ease, stroke .3s ease; }
+.leaflet-container .leaflet-overlay-pane svg { animation: aw2-fade .7s ease backwards; }
+.leaflet-container .leaflet-marker-icon { animation: aw2-pop .45s var(--aw-spring) backwards; }
+.leaflet-popup { animation: aw2-pop .3s var(--aw-spring); }
+
+/* ---------- details / dialogs / menus ---------- */
+details[open] > *:not(summary) { animation: aw2-rise .4s var(--aw-ease); }
+details > summary { transition: color .2s ease; }
+details > summary:hover { color: var(--color-primary); }
+[role="dialog"] > div, [role="dialog"] > section { animation: aw2-card-in .4s var(--aw-ease); }
+
+/* ---------- numbers ---------- */
+.aw2-counting { font-variant-numeric: tabular-nums; }
+.aw-kpi strong, .aw-stat-value, .aw-cond-big, .aw-tip-val, .aw2-count { display: inline-block; }
+.aw2-bump { animation: aw2-bump .45s var(--aw-spring); }
+
+/* ---------- water calculator ---------- */
+.aw2-hours { animation: aw2-pop .6s var(--aw-spring) backwards .1s; }
+.aw2-hours svg { animation: aw2-clock 6s linear infinite; transform-origin: 50% 50%; }
+.aw2-warn { animation: aw2-warn-in .7s var(--aw-ease) backwards .15s; }
+.aw2-warn svg { animation: aw2-blink 2.2s ease-in-out infinite 1s; }
+.aw2-tile { animation: aw2-pop .5s var(--aw-ease) backwards; animation-delay: calc(var(--aw2-i, 0) * 70ms + .1s); }
+.aw2-sprout { animation: aw2-grow 1s var(--aw-spring) backwards .1s; transform-origin: 50% 100%; }
+
+/* ---------- empty / error states ---------- */
+.aw-cond-empty, .aw-panel-loading { animation: aw2-fade .5s ease backwards; }
+
+/* ---------- keyframes ---------- */
+@keyframes aw2-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes aw2-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aw2-pop { from { opacity: 0; transform: scale(.92) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes aw2-card-in { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes aw2-slide-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes aw2-bob { 50% { transform: translateY(-3px); } }
+@keyframes aw2-map-drift { 50% { transform: translate(-10px, -8px) scale(1.02); } }
+@keyframes aw2-glow { 50% { opacity: .55; transform: scale(1.08); } }
+@keyframes aw2-sweep { to { transform: translateX(120%); } }
+@keyframes aw2-hot { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 35%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+@keyframes aw2-bump { 40% { transform: scale(1.12); } }
+@keyframes aw2-clock { to { transform: rotate(360deg); } }
+@keyframes aw2-warn-in { 0% { opacity: 0; transform: translateY(8px); } 60% { opacity: 1; transform: none; } 70% { transform: translateX(-4px); } 80% { transform: translateX(4px); } 90% { transform: translateX(-2px); } 100% { transform: none; } }
+@keyframes aw2-blink { 50% { opacity: .45; } }
+@keyframes aw2-grow { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+
+/* RTL: slide from the other side */
+html[dir="rtl"] .awa-points li, html[dir="rtl"] .awa-steps li { animation-name: aw2-slide-in-rtl; }
+@keyframes aw2-slide-in-rtl { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+
+/* ---------- motion toggle button ---------- */
+.aw2-motion-btn { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+
+/* ============================================================
+   Off switches
+   ============================================================ */
+html.aw-calm *, html.aw-calm *::before, html.aw-calm *::after {
+  animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html.aw-calm .aw-ambient, html.aw-calm .aw-route-bar, html.aw-calm .aw-hero-rain { display: none !important; }
+html.aw-calm .aw-reveal { opacity: 1 !important; translate: none !important; scale: none !important; }
+html.aw-calm .aw-route { filter: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .awa-brand-copy > *, .awa-points li, .awa-steps li, .awa-point-icon, .awa-brand-map, .awa-brand-glow, .awa-card,
+  .awa-card-head > *, .awa-roles > *, .awa-card form > *, .awa-card .loc-summary, .awa-topbar, .awa-mobile-logo,
+  .loc-summary, .aw-area-setup, .aw-area-bar, .aw-sublist > *, span.rounded-full.text-danger, .aw-status,
+  .leaflet-overlay-pane svg, .leaflet-marker-icon, .leaflet-popup, details[open] > *, [role="dialog"] > *,
+  .aw2-bump, .aw2-hours, .aw2-hours svg, .aw2-warn, .aw2-warn svg, .aw2-tile, .aw2-sprout,
+  .aw-cond-empty, .aw-panel-loading { animation: none !important; }
+  .leaflet-container path.leaflet-interactive { transition: none !important; }
+}
