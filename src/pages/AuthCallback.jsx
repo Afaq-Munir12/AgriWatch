@@ -3,6 +3,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
 import { supabase } from "../supabase/config";
+import { finishGoogleDirect } from "../supabase/googleDirect";
 import { getApprovedSignupRequests, getSignupRequest, normalizeDbRole } from "../services/authService";
 import {
   clearLoginAttempt,
@@ -47,6 +48,10 @@ export default function AuthCallback() {
         query.get("error_description") || query.get("error") ||
         fragment.get("error_description") || fragment.get("error");
       if (oauthErrorText) throw new Error(oauthErrorText);
+
+      // Google sent an ID token straight to this website (see supabase/googleDirect.js)
+      const direct = await finishGoogleDirect(fragment);
+      if (direct) return direct;
 
       // If the provider returns an implicit token pair, explicitly establish
       // the session instead of waiting indefinitely for an SDK auth event.

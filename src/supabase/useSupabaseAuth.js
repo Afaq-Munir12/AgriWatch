@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./config";
+import { googleDirectEnabled, startGoogleDirect } from "./googleDirect";
 import { clearPortalAccess, clearLoginAttempt } from "../utils/authAccess";
 
 // Keep the resolved Supabase user in module memory. Route navigation remounts
@@ -67,6 +68,9 @@ export function useSupabaseAuth() {
 
   async function signIn(redirectTo = `${window.location.origin}/admin-portal`, { forceAccountChoice = false } = {}) {
     setError(null);
+    // With VITE_GOOGLE_CLIENT_ID set, Google's screen shows this website instead of
+    // <project>.supabase.co. Google always returns to /auth/callback, as every caller already uses.
+    if (googleDirectEnabled) return startGoogleDirect({ forceAccountChoice });
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
