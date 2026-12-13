@@ -4,7 +4,25 @@ import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
 import Card, { SeverityBadge } from "../../components/Card";
 import { useCurrentProfile } from "../../supabase/useCurrentProfile";
-import { predictDistrict, resolveDistrictName } from "../../services/droughtService";
+import { v3 } from "../../v3/api";
+
+// This month's real V3 rainfall-drought forecast for a district (by name), in the shape this page uses.
+const LEVELS = ["Low", "Moderate", "High"];
+const keyOf = (s) => String(s || "").toLowerCase().replace(/\s+district$/i, "").replace(/[^a-z]/g, "");
+async function districtOutlook(name, signal) {
+  const x = await v3("public", "national?level=district", signal);
+  const want = keyOf(name);
+  const row = x.items.find((r) => keyOf(r.name) === want)
+    || x.items.find((r) => keyOf(r.name).includes(want) || want.includes(keyOf(r.name)));
+  if (!row) return null;
+  return {
+    success: true,
+    district: row.name,
+    drought_probability_percent: Math.round((row.p_drought || 0) * 1000) / 10,
+    risk_level: LEVELS[row.warning_group] || "Low",
+    month: row.target_date,
+  };
+}
 
 import {
   Droplets,
@@ -98,8 +116,7 @@ export default function Awareness() {
         setLoading(true);
         setError("");
 
-        const apiDistrict = await resolveDistrictName(savedDistrict);
-        const data = await predictDistrict(apiDistrict);
+        const data = await districtOutlook(savedDistrict);
 
         if (!data?.success) {
           throw new Error(t("publicPredictionUnavailable"));

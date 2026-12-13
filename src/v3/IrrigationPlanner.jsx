@@ -143,14 +143,16 @@ export default function IrrigationPlanner() {
 
   // weather: enough past days to replay since the last watering
   const pastDays = cur.lastWatered ? Math.max(1, daysBetween(cur.lastWatered, todayStr()) + 1) : 1;
+  // the marked field if there is one, otherwise the place centre; refetch only when the point moves
+  const wlat = cur.fieldPoint?.[0] ?? place?.lat;
+  const wlon = cur.fieldPoint?.[1] ?? place?.lon;
   useEffect(() => {
-    if (!place) return;
+    if (wlat == null || wlon == null) return undefined;
     const ac = new AbortController();
     setWeather(null); setErr("");
-    const [wlat, wlon] = cur.fieldPoint || [place.lat, place.lon];
     fetchWeather(wlat, wlon, pastDays, ac.signal).then(setWeather).catch((e) => { if (e.name !== "AbortError") setErr(e.message); });
     return () => ac.abort();
-  }, [place?.lat, place?.lon, cur.fieldPoint?.[0], cur.fieldPoint?.[1], pastDays]);
+  }, [wlat, wlon, pastDays]);
 
   // AgriWatch models for this place
   useEffect(() => {
@@ -222,9 +224,9 @@ export default function IrrigationPlanner() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  const card = "bg-white rounded-2xl border border-[#dcdcd2] p-4 sm:p-5";
+  const card = "bg-white text-[#17251a] rounded-2xl border border-[#dcdcd2] p-4 sm:p-5";
   const label = "block text-[15px] font-bold text-[#17251a] mb-2";
-  const input = "w-full min-h-[48px] rounded-xl border border-[#cfd3c4] bg-white px-3 text-[16px]";
+  const input = "w-full min-h-[48px] rounded-xl border border-[#cfd3c4] bg-white text-[#17251a] [color-scheme:light] px-3 text-[16px]";
   const chip = (on) => `min-h-[44px] px-3 rounded-xl text-[15px] font-semibold border ${on ? "bg-[#0f3d1f] text-white border-[#0f3d1f]" : "bg-white text-[#17251a] border-[#cfd3c4]"}`;
   const toggle = (on, onChange, text) => (
     <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-[16px] font-semibold">

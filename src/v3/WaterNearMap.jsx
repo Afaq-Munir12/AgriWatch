@@ -84,7 +84,7 @@ export default function WaterNearMap({ lang, areaCenter, fieldPoint, tubewellPoi
 
   if (!areaCenter) return null;
   return (
-    <div className="bg-white rounded-2xl border border-[#dcdcd2] p-4 sm:p-5">
+    <div className="bg-white text-[#17251a] rounded-2xl border border-[#dcdcd2] p-4 sm:p-5">
       <div className="text-[18px] font-extrabold flex items-center gap-2"><Waves size={20} className="text-[#2c6fb0]" aria-hidden="true" />{tr("title", lang)}</div>
       <p className="text-[14px] text-[#5d6b60] mt-1">{tr("sub", lang)}</p>
 

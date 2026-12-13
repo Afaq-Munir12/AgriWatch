@@ -21,33 +21,103 @@ export const FORECAST_API = (import.meta.env.VITE_FORECAST_API_URL || "https://a
 const LEGACY = String(import.meta.env.VITE_USE_LEGACY_V3 || "").toLowerCase() === "true";
 const legacyBase = (import.meta.env.VITE_V3_API_BASE_URL || "").replace(/\/$/, "");
 
-async function getJson(path, signal) {
-  const r = await fetch(`${FORECAST_API}${path}`, { signal, headers: { Accept: "application/json" } });
+async function fetchJson(path) {
+  const r = await fetch(`${FORECAST_API}${path}`, { headers: { Accept: "application/json" } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Error(j.detail || `Forecast service unavailable (${r.status})`);
   return j;
 }
 
-// ---------- cached look-ups ----------
-let locationsPromise = null;
-// The location list is shared by every page, so it is downloaded WITHOUT any page's
-// abort signal (a page leaving must not cancel it for the others). Each caller can
-// still stop waiting through its own signal.
-function allLocations(signal) {
-  if (!locationsPromise) {
-    locationsPromise = getJson("/locations").then((rows) => rows.map(withHierarchy)).catch((e) => {
-      locationsPromise = null;
-      throw e;
-    });
+// ---------- fast, shared caching ----------
+// Forecasts change once a day, so every answer is kept:
+//  * in memory for 5 minutes, and requests for the same path share one download
+//    (the NDMA map used to fetch the same layer three times at once);
+//  * the location list and map layers also in localStorage, so a returning visitor
+//    sees the map instantly while a fresh copy downloads quietly in the background.
+const MEMORY_TTL = 5 * 60 * 1000;
+const STORE_TTL = 30 * 60 * 1000;      // after this the stored copy is shown, then refreshed
+const STORE_MAX_AGE = 3 * 24 * 3600e3; // never show a stored copy older than this
+const STORE_PREFIX = "aw_fc_cache_v1:";
+const memory = new Map(); // path -> { at, promise }
+
+const persistable = (path) => path === "/locations" || /^\/map\/[a-z_0-9]+$/.test(path);
+function readStore(path) {
+  try {
+    const x = JSON.parse(localStorage.getItem(STORE_PREFIX + path) || "null");
+    return x && Date.now() - x.at < STORE_MAX_AGE ? x : null;
+  } catch { return null; }
+}
+function writeStore(path, data) {
+  try { localStorage.setItem(STORE_PREFIX + path, JSON.stringify({ at: Date.now(), data })); }
+  catch { // storage full: drop older forecast copies and try once more
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith(STORE_PREFIX)).forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(STORE_PREFIX + path, JSON.stringify({ at: Date.now(), data }));
+    } catch { /* storage unavailable */ }
   }
-  if (!signal) return locationsPromise;
+}
+function download(path) {
+  const entry = { at: Date.now() };
+  entry.promise = fetchJson(path).then((data) => {
+    if (persistable(path)) writeStore(path, data);
+    return data;
+  }).catch((e) => {
+    if (memory.get(path) === entry) memory.delete(path);
+    throw e;
+  });
+  memory.set(path, entry);
+  return entry.promise;
+}
+function cachedJson(path) {
+  const hit = memory.get(path);
+  if (hit && Date.now() - hit.at < MEMORY_TTL) return hit.promise;
+  if (persistable(path)) {
+    const stored = readStore(path);
+    if (stored) {
+      const stale = Date.now() - stored.at > STORE_TTL;
+      if (stale) download(path).catch(() => {}); // refresh quietly; this visit uses the stored copy
+      const entry = { at: stale ? 0 : stored.at, promise: Promise.resolve(stored.data) };
+      if (!stale) memory.set(path, entry);
+      return entry.promise;
+    }
+  }
+  return download(path).catch((e) => {
+    const stored = persistable(path) && readStore(path); // offline: last good copy beats an error
+    if (stored) return stored.data;
+    throw e;
+  });
+}
+// A page leaving must not cancel a download other pages share: each caller only stops waiting.
+function withSignal(promise, signal) {
+  if (!signal) return promise;
   if (signal.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
   return new Promise((resolve, reject) => {
     const stop = () => reject(new DOMException("Aborted", "AbortError"));
     signal.addEventListener("abort", stop, { once: true });
-    locationsPromise.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
   });
 }
+const getJson = (path, signal) => withSignal(cachedJson(path), signal);
+
+// ---------- cached look-ups ----------
+let locationsPromise = null;
+function allLocations(signal) {
+  if (!locationsPromise) {
+    locationsPromise = cachedJson("/locations").then((rows) => rows.map(withHierarchy)).catch((e) => {
+      locationsPromise = null;
+      throw e;
+    });
+  }
+  return withSignal(locationsPromise, signal);
+}
+
+/** Start downloading the shared forecast data early (e.g. right after sign-in), when the browser is idle. */
+export function warmForecastData(layers = ["rainfall_drought"]) {
+  const go = () => { allLocations().catch(() => {}); layers.forEach((l) => cachedJson(`/map/${l}`).catch(() => {})); };
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) window.requestIdleCallback(go, { timeout: 2500 });
+  else setTimeout(go, 600);
+}
+
 // District / tehsil links (from the API; derived from the id when missing).
 function withHierarchy(r) {
   const out = { ...r };
@@ -85,6 +155,8 @@ export async function saveMyArea(role, { loc_id, tehsil = "", city = "" }) {
 
 /** All 1,340 modeled places (districts, tehsils, towns) — public, no sign-in needed. */
 export const modeledLocations = (signal) => allLocations(signal);
+/** One whole map layer (shared, cached download). */
+export const mapLayer = (layer, signal) => getJson(`/map/${layer}`, signal);
 
 async function registeredArea(role) {
   if (role === "pdma") return null;
@@ -195,17 +267,26 @@ async function forecast(id, signal) {
   };
 }
 
+// rows for a whole layer are built once per download and shared by every filter
+const builtLayers = new WeakMap();
+function layerRows(rows, map, layer) {
+  let hit = builtLayers.get(map);
+  if (hit && hit.rows === rows) return hit.items;
+  const byId = new Map(rows.map((r) => [r.loc_id, r]));
+  const make = layer === "crop_stress" ? cropToRow : layer === "drought_now" ? droughtToRow : toRow;
+  // /map rows carry no month of their own: the whole layer is for map.month_or_date
+  const items = (map.data || []).map((d) => make({ target_month: map.month_or_date, month: map.month_or_date, ...d }, byId.get(d.loc_id) || {})).filter(Boolean);
+  builtLayers.set(map, { rows, items });
+  return items;
+}
+
 async function national(query, signal, layer = "rainfall_drought") {
   const p = new URLSearchParams(query);
   const level = p.get("level") || "";
   const province = p.get("province") || "";
   const [rows, map] = await Promise.all([allLocations(signal), getJson(`/map/${layer}`, signal)]);
-  const byId = new Map(rows.map((r) => [r.loc_id, r]));
-  const make = layer === "crop_stress" ? cropToRow : layer === "drought_now" ? droughtToRow : toRow;
-  const items = map.data
-    // /map rows carry no month of their own: the whole layer is for map.month_or_date
-    .map((d) => make({ target_month: map.month_or_date, month: map.month_or_date, ...d }, byId.get(d.loc_id) || {}))
-    .filter((r) => r && (!level || r.level === level) && (!province || r.province === province));
+  const all = layerRows(rows, map, layer);
+  const items = all.filter((r) => (!level || r.level === level) && (!province || r.province === province));
   const provinces = [...new Set(rows.map((r) => r.province).filter(Boolean))].sort();
   return {
     layer,

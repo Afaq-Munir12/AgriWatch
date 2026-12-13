@@ -2,7 +2,7 @@
 // Watches every element with [data-stage] and tells the scene which
 // section is in view (fractional, so the camera glides between them).
 import { useEffect, useRef, useState } from "react";
-import { FORECAST_API } from "../../v3/api";
+import { modeledLocations, mapLayer } from "../../v3/api";
 import { motionIsCalm } from "../PortalMotion";
 import { riskGroup } from "./riskScale";
 
@@ -13,15 +13,10 @@ function webglOk() {
   } catch { return false; }
 }
 
-async function getJson(path, signal) {
-  const r = await fetch(`${FORECAST_API}${path}`, { signal });
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json();
-}
-
 // Live numbers for the page: district-level drought probabilities for the latest month.
 async function loadRisk(signal) {
-  const [locs, map] = await Promise.all([getJson("/locations?level=district", signal), getJson("/map/rainfall_drought", signal)]);
+  // same cached downloads the portals use, so a returning visitor gets them instantly
+  const [locs, map] = await Promise.all([modeledLocations(signal), mapLayer("rainfall_drought", signal)]);
   const rows = Array.isArray(map) ? map : map.data || map.rows || [];
   const month = Array.isArray(map) ? null : map.month_or_date || null;
   const byId = new Map(rows.map((r) => [r.loc_id, r]));
@@ -44,14 +39,18 @@ export default function Home3D({ onData }) {
     let scene = null, alive = true;
     const ac = new AbortController();
 
-    // let the page text and buttons paint first, then start the 3D
+    // start downloading the 3D code and the live numbers at once; build the scene
+    // after the page text and buttons have painted
+    const sceneCode = import("./journeyScene");
+    const risk = loadRisk(ac.signal);
+    risk.catch(() => {});
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120));
-    const boot = () => import("./journeyScene").then(({ createJourney }) => {
+    const boot = () => sceneCode.then(({ createJourney }) => {
       if (!alive || !canvasRef.current) return;
       try { scene = createJourney(canvasRef.current, { reduced, mobile }); }
       catch { setFailed(true); return; }
       import("../../assets/pakistan-districts.geo.json").then((m) => alive && scene.setBoundary(m.default || m));
-      loadRisk(ac.signal)
+      risk
         .then((d) => { if (!alive) return; scene.setRisk(d.points.filter((p) => p.p != null).length ? d.points : d.points.map((p) => ({ ...p, p: 0.05 }))); onData?.(d); })
         .catch(() => { onData?.(null); });
       onStage();

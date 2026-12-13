@@ -1,0 +1,12 @@
+/* Full chat panel opened by the round chat button (AdvisoryChatWidget). */
+.chatw-sheet { position:fixed; inset:0; z-index:70; visibility:hidden; pointer-events:none; }
+.chatw-sheet.is-open { visibility:visible; pointer-events:auto; }
+.chatw-scrim { position:absolute; inset:0; border:0; background:rgba(8,20,12,.45); opacity:0; transition:opacity .25s ease; cursor:default; }
+.chatw-sheet.is-open .chatw-scrim { opacity:1; }
+.chatw-sheet-body { position:absolute; inset-block:1rem; inset-inline-end:1rem; width:min(1000px,calc(100vw - 2rem)); border-radius:1.25rem; overflow:hidden; background:var(--color-surface); box-shadow:0 30px 80px -20px rgba(0,0,0,.45); opacity:0; translate:0 18px; transition:opacity .25s ease,translate .3s cubic-bezier(.2,.9,.3,1); }
+.chatw-sheet.is-open .chatw-sheet-body { opacity:1; translate:0 0; }
+.chatw-sheet-body .aw-ad { height:100%; min-height:0; }
+.chatw-loading { height:100%; display:grid; place-items:center; color:var(--color-primary); }
+
+@media (max-width:520px) { .chatw-sheet-body { inset:0; width:auto; border-radius:0; } }
+@media (prefers-reduced-motion:reduce) { .chatw-scrim, .chatw-sheet-body { transition:none; } }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Link } from "react-router-dom";
-import { alerts } from "../data/dummyData";
+import { getAlerts, subscribeAlerts } from "../services/alertsService";
 import { addRipple } from "../utils/ripple";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -22,15 +22,33 @@ const toneFor = {
 
 const PANEL_WIDTH = 320;
 
-export default function NotificationDropdown({ viewAllHref = "/pdma/alerts", label = null }) {
+// Latest real NDMA alerts for this user: their audience (farmers / public) and their
+// district plus national alerts. "Read" is remembered per user on this device.
+const READ_KEY = (uid) => `aw_alerts_read_${uid || "guest"}`;
+const readStored = (uid) => { try { return JSON.parse(localStorage.getItem(READ_KEY(uid)) || "[]"); } catch { return []; } };
+
+export default function NotificationDropdown({ viewAllHref = "/pdma/alerts", label = null, audience, district = "", userId = null }) {
   const [open, setOpen] = useState(false);
-  const [readIds, setReadIds] = useState([]);
+  const [readIds, setReadIds] = useState(() => readStored(userId));
+  const [items, setItems] = useState([]);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const btnRef = useRef(null);
   const panelRef = useRef(null);
   const { t, lang } = useLanguage();
 
-  const items = alerts.slice(0, 5);
+  useEffect(() => { setReadIds(readStored(userId)); }, [userId]);
+
+  // load, and reload whenever NDMA sends or withdraws an alert
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => getAlerts({ audience, district, limit: 20 })
+      .then((rows) => { if (!cancelled) setItems(rows.slice(0, 5)); })
+      .catch(() => { if (!cancelled) setItems([]); });
+    load();
+    const unsubscribe = subscribeAlerts(load);
+    return () => { cancelled = true; unsubscribe(); };
+  }, [audience, district]);
+
   const unreadCount = items.filter((a) => !readIds.includes(a.id)).length;
 
   // Close on outside click — checks both the button and the portal'd panel
@@ -71,7 +89,11 @@ export default function NotificationDropdown({ viewAllHref = "/pdma/alerts", lab
   function toggle() {
     setOpen((o) => {
       const next = !o;
-      if (next) setReadIds(items.map((a) => a.id));
+      if (next && items.length) {
+        const ids = [...new Set([...items.map((a) => a.id), ...readIds])].slice(0, 200);
+        setReadIds(ids);
+        try { localStorage.setItem(READ_KEY(userId), JSON.stringify(ids)); } catch { /* storage off */ }
+      }
       return next;
     });
   }
@@ -108,6 +130,11 @@ export default function NotificationDropdown({ viewAllHref = "/pdma/alerts", lab
           </div>
 
           <div className="max-h-80 overflow-y-auto">
+            {items.length === 0 && (
+              <p className="px-4 py-6 text-center text-xs text-ink/50">
+                {lang === "ur" ? "ابھی کوئی الرٹ نہیں۔" : "No alerts right now."}
+              </p>
+            )}
             {items.map((a) => {
               const Icon = iconFor[a.severity] || Info;
               return (

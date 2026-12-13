@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabase } from "../supabase/config";
-import { complaints as seedComplaints } from "../data/dummyData";
+
 import {
   COMPLAINTS_TABLE,
   fetchComplaints,
@@ -20,32 +20,19 @@ import {
 // offline during a demo) the provider quietly switches to a localStorage
 // mirror so the UI still works. `offline` tells the pages to show a banner.
 
-const STORAGE_KEY = "agriwatch_complaints_v2";
+const STORAGE_KEY = "agriwatch_complaints_v3"; // v2 could hold old sample complaints
 const ComplaintsContext = createContext(null);
-
-// Only used when Supabase is unreachable — keeps the demo populated instead
-// of showing an empty table. Real data always comes from Supabase.
-function seeded() {
-  return seedComplaints.map((c) => ({
-    dbId: null,
-    role: "farmer",
-    phone: "",
-    photo: null,
-    resolutionNote: "",
-    handledBy: "",
-    userId: null,
-    ...c,
-  }));
-}
 
 function readLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {
-    // fall through to the seed
+    // unreadable: start empty
   }
-  return seeded();
+  // No fake samples: when Supabase can't be reached the list is empty (plus whatever this
+  // device filed while offline) and the pages show the offline notice.
+  return [];
 }
 
 function writeLocal(rows) {

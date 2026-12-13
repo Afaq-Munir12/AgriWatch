@@ -5,7 +5,7 @@ import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
 import Card, { SeverityBadge } from "../../components/Card";
 import { SkeletonStatCard } from "../../components/Skeleton";
-import { getAlerts } from "../../services/droughtService";
+import { getAlerts } from "../../services/alertsService";
 import { useMyProfile } from "../../hooks/useMyProfile";
 import { localizeCropName, localizeFarmSize } from "../../utils/localizeAgriculture";
 import {
@@ -108,8 +108,8 @@ export default function FarmerHome() {
       try {
         setLoadingAlerts(true);
         setAlertsError("");
-        const response = await getAlerts();
-        if (!cancelled) setAlerts(response?.alerts || []);
+        const response = await getAlerts({ audience: "farmers", limit: 50 });
+        if (!cancelled) setAlerts(response);
       } catch (err) {
         if (!cancelled) {
           setAlerts([]);
@@ -133,8 +133,8 @@ export default function FarmerHome() {
     if (!farmerDistrict) return null;
     const normalized = farmerDistrict.toLowerCase().replace(/\s+district$/i, "").trim();
     return alerts
-      .filter((alert) => String(alert.district || "").toLowerCase().replace(/\s+district$/i, "").trim() === normalized)
-      .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))[0] || null;
+      .filter((alert) => alert.national || String(alert.district || "").toLowerCase().replace(/\s+district$/i, "").trim() === normalized)
+      .sort((a, b) => new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0))[0] || null;
   }, [alerts, farmerDistrict]);
 
   if (profileLoading) {

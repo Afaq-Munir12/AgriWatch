@@ -11,19 +11,19 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tool
 import Card from "../components/Card";
 import { v3 } from "./api";
 
-const RISK = {
+export const RISK = {
   low: { label: "Low", ur: "کم", color: "#2f8f2f" },
   medium: { label: "Medium", ur: "درمیانہ", color: "#db9c17" },
   high: { label: "High", ur: "زیادہ", color: "#c73b22" },
 };
-const HEALTH = {
+export const HEALTH = {
   healthy: { label: "Healthy", color: "#2f8f2f" },
   mild: { label: "Mild stress", color: "#a6b21d" },
   moderate: { label: "Moderate stress", color: "#db9c17" },
   severe: { label: "Severe stress", color: "#e0662a" },
   extreme: { label: "Extreme stress", color: "#a50026" },
 };
-const RAIN = {
+export const RAIN = {
   "much below": "#c73b22", below: "#db9c17", "near normal": "#2f8f2f", above: "#3b8bc4", "much above": "#1f5fa0", "dry season": "#8a9184",
 };
 const METHOD = {
@@ -41,7 +41,7 @@ const month = (s) => {
 };
 const day = (s) => (s ? new Date(`${String(s).slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "—");
 
-const NOW = {
+export const NOW = {
   extreme: { label: "Extreme drought", ur: "انتہائی خشک سالی", color: "#8b1a10" },
   severe: { label: "Severe drought", ur: "شدید خشک سالی", color: "#c73b22" },
   moderate: { label: "Moderate drought", ur: "درمیانی خشک سالی", color: "#e0662a" },

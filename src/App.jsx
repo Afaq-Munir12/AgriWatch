@@ -1,60 +1,101 @@
+import { Component, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CommandPalette from "./components/CommandPalette";
 import OAuthResumeGuard from "./components/OAuthResumeGuard";
 import MotionEffects from "./components/PortalMotion";
 
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import CompleteProfile from "./pages/CompleteProfile";
-import AuthCallback from "./pages/AuthCallback";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import GuestDashboard from "./pages/GuestDashboard";
-import DistrictDetail from "./pages/DistrictDetail";
-import DistrictCompare from "./pages/DistrictCompare";
-import CropCalendar from "./pages/CropCalendar";
-import ForecastAccuracy from "./pages/ForecastAccuracy";
+const Login = lazyPage(() => import("./pages/Login"));
+const Signup = lazyPage(() => import("./pages/Signup"));
+const CompleteProfile = lazyPage(() => import("./pages/CompleteProfile"));
+const AuthCallback = lazyPage(() => import("./pages/AuthCallback"));
+const ForgotPassword = lazyPage(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
+const GuestDashboard = lazyPage(() => import("./pages/GuestDashboard"));
+const DistrictDetail = lazyPage(() => import("./pages/DistrictDetail"));
+const DistrictCompare = lazyPage(() => import("./pages/DistrictCompare"));
+const CropCalendar = lazyPage(() => import("./pages/CropCalendar"));
+const ForecastAccuracy = lazyPage(() => import("./pages/ForecastAccuracy"));
 
 import AdminLayout from "./layouts/AdminLayout";
-import Dashboard from "./pages/admin/Dashboard";
-import DroughtMap from "./pages/admin/DroughtMap";
-import Predictions from "./pages/admin/Predictions";
-import Alerts from "./pages/admin/Alerts";
-import Complaints from "./pages/admin/Complaints";
+const Dashboard = lazyPage(() => import("./pages/admin/Dashboard"));
+const DroughtMap = lazyPage(() => import("./pages/admin/DroughtMap"));
+const Predictions = lazyPage(() => import("./pages/admin/Predictions"));
+const Alerts = lazyPage(() => import("./pages/admin/Alerts"));
+const Complaints = lazyPage(() => import("./pages/admin/Complaints"));
 import RequireAdminAuth from "./components/RequireAdminAuth";
 import RequirePortalAuth from "./components/RequirePortalAuth";
 import AdminPortalLayout from "./layouts/AdminPortalLayout";
-import AdminPortalLogin from "./pages/adminportal/AdminPortalLogin";
-import AdminPortalOverview from "./pages/adminportal/AdminPortalOverview";
-import AdminPortalRequests from "./pages/adminportal/AdminPortalRequests";
-import AdminPortalUsers from "./pages/adminportal/AdminPortalUsers";
-import AdminPortalReports from "./pages/adminportal/AdminPortalReports";
-import AdminPortalComplaints from "./pages/adminportal/AdminPortalComplaints";
-import AdminPortalIssues from "./pages/adminportal/AdminPortalIssues";
-import ReportIssue from "./pages/shared/ReportIssue";
-import Reports from "./pages/admin/Reports";
-import AdminSettings from "./pages/admin/Settings";
+const AdminPortalLogin = lazyPage(() => import("./pages/adminportal/AdminPortalLogin"));
+const AdminPortalOverview = lazyPage(() => import("./pages/adminportal/AdminPortalOverview"));
+const AdminPortalRequests = lazyPage(() => import("./pages/adminportal/AdminPortalRequests"));
+const AdminPortalUsers = lazyPage(() => import("./pages/adminportal/AdminPortalUsers"));
+const AdminPortalReports = lazyPage(() => import("./pages/adminportal/AdminPortalReports"));
+const AdminPortalComplaints = lazyPage(() => import("./pages/adminportal/AdminPortalComplaints"));
+const AdminPortalIssues = lazyPage(() => import("./pages/adminportal/AdminPortalIssues"));
+const ReportIssue = lazyPage(() => import("./pages/shared/ReportIssue"));
+const Reports = lazyPage(() => import("./pages/admin/Reports"));
+const AdminSettings = lazyPage(() => import("./pages/admin/Settings"));
 
 import FarmerLayout from "./layouts/FarmerLayout";
-import FarmerHome from "./pages/farmer/FarmerHome";
-import CropRecommendations from "./pages/farmer/CropRecommendations";
-import WaterCalculator from "./v3/WaterCalculator";
-import IrrigationPlanner from "./v3/IrrigationPlanner";
-import AdvisoryChat from "./v3/AdvisoryChat";
-import YieldRisk from "./pages/farmer/YieldRisk";
-import FarmerAlerts from "./pages/farmer/FarmerAlerts";
-import FarmerComplaints from "./pages/farmer/FarmerComplaints";
-import FarmerSettings from "./pages/farmer/FarmerSettings";
+const FarmerHome = lazyPage(() => import("./pages/farmer/FarmerHome"));
+const CropRecommendations = lazyPage(() => import("./pages/farmer/CropRecommendations"));
+const WaterCalculator = lazyPage(() => import("./v3/WaterCalculator"));
+const IrrigationPlanner = lazyPage(() => import("./v3/IrrigationPlanner"));
+const YieldRisk = lazyPage(() => import("./pages/farmer/YieldRisk"));
+const FarmerAlerts = lazyPage(() => import("./pages/farmer/FarmerAlerts"));
+const FarmerComplaints = lazyPage(() => import("./pages/farmer/FarmerComplaints"));
+const FarmerSettings = lazyPage(() => import("./pages/farmer/FarmerSettings"));
 
 import PublicLayout from "./layouts/PublicLayout";
-import PublicHome from "./pages/public/PublicHome";
-import RegionalMap from "./pages/public/RegionalMap";
-import PublicAlerts from "./pages/public/PublicAlerts";
-import CommunityReports from "./pages/public/CommunityReports";
-import Awareness from "./pages/public/Awareness";
-import PublicSettings from "./pages/public/PublicSettings";
-import PublicComplaint from "./pages/public/PublicComplaint";
+const PublicHome = lazyPage(() => import("./pages/public/PublicHome"));
+const RegionalMap = lazyPage(() => import("./pages/public/RegionalMap"));
+const PublicAlerts = lazyPage(() => import("./pages/public/PublicAlerts"));
+const CommunityReports = lazyPage(() => import("./pages/public/CommunityReports"));
+const Awareness = lazyPage(() => import("./pages/public/Awareness"));
+const PublicSettings = lazyPage(() => import("./pages/public/PublicSettings"));
+const PublicComplaint = lazyPage(() => import("./pages/public/PublicComplaint"));
+
+// Every page except the home page downloads only when it is opened, so the first
+// visit loads a small bundle instead of the whole portal.
+function PageLoading() {
+  return <div className="aw-page-loading" role="status" aria-label="Loading"><span className="btn-spinner !border-primary/30 !border-t-primary" /></div>;
+}
+// After a new deployment an open tab may ask for page files that no longer exist:
+// reload once to pick up the new version instead of showing a blank page.
+function loadWithRetry(load) {
+  return load().then((m) => {
+    try { sessionStorage.removeItem("aw_chunk_reload"); } catch { /* storage unavailable */ }
+    return m;
+  }).catch((e) => {
+    let tried = true;
+    try { tried = sessionStorage.getItem("aw_chunk_reload") === "1"; sessionStorage.setItem("aw_chunk_reload", "1"); } catch { /* storage unavailable */ }
+    if (!tried) { window.location.reload(); return new Promise(() => {}); }
+    throw e;
+  });
+}
+class PageErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="aw-page-loading" role="alert">
+        <div className="text-center space-y-3">
+          <p className="font-semibold">This page could not be loaded.</p>
+          <p className="text-sm text-ink/60">Check your internet connection and try again.</p>
+          <button className="bg-primary text-white px-4 py-2 rounded-lg" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      </div>
+    );
+  }
+}
+function lazyPage(load) {
+  const C = lazy(() => loadWithRetry(load));
+  return function LazyPage(props) {
+    return <PageErrorBoundary><Suspense fallback={<PageLoading />}><C {...props} /></Suspense></PageErrorBoundary>;
+  };
+}
 
 export default function App() {
   return (
@@ -110,7 +151,6 @@ export default function App() {
             <Route path="/farmer/irrigation" element={<WaterCalculator />} />
             <Route path="/farmer/water" element={<WaterCalculator />} />
             <Route path="/farmer/schedule" element={<IrrigationPlanner />} />
-            <Route path="/farmer/assistant" element={<AdvisoryChat />} />
             <Route path="/farmer/yield-risk" element={<YieldRisk />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />
             <Route path="/farmer/accuracy" element={<ForecastAccuracy />} />

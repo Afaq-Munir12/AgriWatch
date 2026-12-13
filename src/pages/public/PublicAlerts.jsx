@@ -4,7 +4,7 @@ import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
 import Card, { SeverityBadge } from "../../components/Card";
 import { useCurrentProfile } from "../../supabase/useCurrentProfile";
-import { getAlerts } from "../../services/droughtService";
+import { getAlerts, subscribeAlerts } from "../../services/alertsService";
 
 
 // ============================================================
@@ -69,6 +69,9 @@ export default function PublicAlerts() {
 
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [liveTick, setLiveTick] = useState(0);
+  // a new or withdrawn NDMA alert reloads the list without a refresh
+  useEffect(() => subscribeAlerts(() => setLiveTick((n) => n + 1)), []);
   const [error, setError] = useState("");
 
   // ==========================================================
@@ -92,7 +95,7 @@ export default function PublicAlerts() {
         setLoading(true);
         setError("");
 
-        const data = await getAlerts();
+        const data = await getAlerts({ audience: "public", district: savedDistrict });
         const realAlerts = Array.isArray(data)
           ? data
           : Array.isArray(data?.alerts)
@@ -115,7 +118,7 @@ export default function PublicAlerts() {
     return () => {
       cancelled = true;
     };
-  }, [profileLoading, savedDistrict]);
+  }, [profileLoading, savedDistrict, liveTick]);
 
   // ==========================================================
   // FILTER ALERTS
@@ -133,8 +136,7 @@ export default function PublicAlerts() {
           );
 
         const sameDistrict =
-          alertDistrict ===
-          currentDistrict;
+          alert?.national || alertDistrict === currentDistrict;
 
         return (
           sameDistrict &&

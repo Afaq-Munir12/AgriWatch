@@ -198,7 +198,17 @@ export function buildSpace({ mobile, renderer, onChange = () => {} }) {
   const S = buildSatellite();
   scene.add(S.sat);
 
-  let earthTex = null;
+  let earthTex = null, disposedTex = false, gotPakistan;
+  const pakistanReady = new Promise((r) => { gotPakistan = r; });
+  // the Earth's pictures load straight away, alongside the scene (pre-rendered images, so no painting)
+  buildEarthTextures({ mobile, getPakistan: () => pakistanReady }).then((t) => {
+    if (disposedTex) { Object.values(t).forEach((x) => x.dispose()); return; }
+    earthTex = t;
+    globeMat.map = t.map; globeMat.specularMap = t.specularMap; globeMat.emissiveMap = t.emissiveMap;
+    globeMat.color.set(0xffffff); globeMat.emissiveIntensity = 0.55; globeMat.needsUpdate = true;
+    cloudMat.alphaMap = null; cloudMat.map = t.clouds; cloudMat.opacity = 0.75; cloudMat.needsUpdate = true;
+    onChange();
+  }).catch((e) => console.warn("Earth texture", e));
   function setBoundary(geo) {
     const polys = polygonsOf(geo);
     const seg = [];
@@ -211,15 +221,7 @@ export function buildSpace({ mobile, renderer, onChange = () => {} }) {
     const og = new THREE.BufferGeometry();
     og.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
     pk.add(new THREE.LineSegments(og, outlineMat));
-    // paint the real Earth once the browser is idle (keeps the first frame fast)
-    const paint = () => buildEarthTextures({ mobile, pakistan: geo }).then((t) => {
-      earthTex = t;
-      globeMat.map = t.map; globeMat.specularMap = t.specularMap; globeMat.emissiveMap = t.emissiveMap;
-      globeMat.color.set(0xffffff); globeMat.emissiveIntensity = 0.55; globeMat.needsUpdate = true;
-      cloudMat.alphaMap = null; cloudMat.map = t.clouds; cloudMat.opacity = 0.75; cloudMat.needsUpdate = true;
-      onChange();
-    }).catch((e) => console.warn("Earth texture", e));
-    setTimeout(paint, 400); // painting runs in a worker, so the page stays responsive
+    gotPakistan(geo);
   }
 
   function setRisk(points) {
@@ -280,6 +282,7 @@ export function buildSpace({ mobile, renderer, onChange = () => {} }) {
   function dispose() {
     scene.traverse((o) => { o.geometry?.dispose?.(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => x.dispose()); });
     glow.dispose(); S.textures.forEach((t) => t.dispose()); clearTimeout(envTimer); envTex?.dispose(); pmrem?.dispose();
+    disposedTex = true;
     if (earthTex) Object.values(earthTex).forEach((t) => t.dispose());
   }
   return { scene, update, setBoundary, setRisk, dispose };

@@ -7,7 +7,7 @@ import Card, {
   SeverityBadge,
 } from "../../components/Card";
 
-import { getAlerts } from "../../services/droughtService";
+import { getAlerts, subscribeAlerts } from "../../services/alertsService";
 import { useMyProfile } from "../../hooks/useMyProfile";
 
 import {
@@ -79,6 +79,9 @@ export default function FarmerAlerts() {
   const [alerts, setAlerts] = useState([]);
   const [loadingAlerts, setLoadingAlerts] = useState(true);
   const [alertsError, setAlertsError] = useState("");
+  const [liveTick, setLiveTick] = useState(0);
+  // a new or withdrawn NDMA alert reloads the list without a refresh
+  useEffect(() => subscribeAlerts(() => setLiveTick((n) => n + 1)), []);
 
 
   // ----------------------------------------------------------
@@ -90,7 +93,7 @@ export default function FarmerAlerts() {
 
 
   // ----------------------------------------------------------
-  // LOAD REAL ALERTS FROM FASTAPI
+  // LOAD REAL ALERTS (Supabase: drought_alerts)
   // ----------------------------------------------------------
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export default function FarmerAlerts() {
           farmerDistrict
         );
 
-        const data = await getAlerts();
+        const data = await getAlerts({ audience: "farmers", district: farmerDistrict });
 
         console.log(
           "REAL FARMER ALERT DATA:",
@@ -162,9 +165,7 @@ export default function FarmerAlerts() {
             const alertDistrict =
               normalizeDistrict(alert?.district);
 
-            return (
-              alertDistrict === farmerDistrictNormalized
-            );
+            return alert?.national || alertDistrict === farmerDistrictNormalized;
           }
         );
 
@@ -213,7 +214,7 @@ export default function FarmerAlerts() {
     return () => {
       cancelled = true;
     };
-  }, [farmerDistrict, profileLoading]);
+  }, [farmerDistrict, profileLoading, liveTick]);
 
 
   // ----------------------------------------------------------
@@ -263,7 +264,7 @@ export default function FarmerAlerts() {
       setLoadingAlerts(true);
       setAlertsError("");
 
-      const data = await getAlerts();
+      const data = await getAlerts({ audience: "farmers", district: farmerDistrict });
 
       const allAlerts = Array.isArray(data)
         ? data
@@ -276,9 +277,7 @@ export default function FarmerAlerts() {
 
       const districtAlerts = allAlerts
         .filter(
-          (alert) =>
-            normalizeDistrict(alert?.district) ===
-            targetDistrict
+          (alert) => alert?.national || normalizeDistrict(alert?.district) === targetDistrict
         )
         .sort((a, b) => {
           const dateA = new Date(
@@ -615,7 +614,7 @@ export default function FarmerAlerts() {
 
                           {alertId && (
                             <span className="text-[11px] text-ink/35 font-mono">
-                              {t("alertsId")}: {alertId}
+                              {t("alertsId")}: {alert.ref || alertId}
                             </span>
                           )}
 

@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./config";
 import { useSupabaseAuth } from "./useSupabaseAuth";
-import { currentFarmer, currentOfficer, currentPublicUser } from "../data/dummyData";
+
 
 // Real Supabase profile rows are cached per user+portal for the lifetime of the
 // app tab. This prevents the topbar from briefly swapping to demo data whenever
 // React Router mounts a different page in the same portal.
 const realProfileCache = new Map();
 
-const fallbackProfiles = {
-  farmer: currentFarmer,
-  pdma: currentOfficer,
-  public: currentPublicUser,
-};
+
 
 function cacheKey(userId, role) {
   return `${userId}:${role}`;
@@ -84,25 +80,22 @@ export function useCurrentProfile(fallbackRole = "farmer") {
     };
   }, [user, authLoading, fallbackRole]);
 
-  const isFarmerish = fallbackRole === "farmer";
-
-  // Demo fallback is allowed ONLY after auth has definitely resolved to no
-  // Supabase user. While auth/profile is loading, never expose demo values.
+  // Signed out: no made-up person. Only what this device saved itself (override).
   const demoMode = !authLoading && !user;
-  const fallback = demoMode ? fallbackProfiles[fallbackRole] || null : null;
+  
 
   const name =
     profile?.full_name ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
-    (demoMode ? override.name || fallback?.name : "") ||
+    (demoMode ? override.name : "") ||
     "";
 
-  const district = profile?.district || (demoMode ? override.district || fallback?.district : "") || "";
+  const district = profile?.district || (demoMode ? override.district : "") || "";
   const phone = profile?.phone || (demoMode ? override.phone : "") || "";
-  const crop = profile?.crop || (demoMode ? override.crop || (isFarmerish ? currentFarmer.crop : "") : "") || "";
-  const farmSize = profile?.farm_size || (demoMode ? override.farmSize || (isFarmerish ? currentFarmer.farmSize : "") : "") || "";
-  const tehsil = profile?.tehsil || (demoMode ? override.tehsil || (isFarmerish ? currentFarmer.tehsil : "") : "") || "";
+  const crop = profile?.crop || (demoMode ? override.crop : "") || "";
+  const farmSize = profile?.farm_size || (demoMode ? override.farmSize : "") || "";
+  const tehsil = profile?.tehsil || (demoMode ? override.tehsil : "") || "";
 
   const updateProfile = useCallback(
     async (fields) => {

@@ -1,0 +1,19 @@
+<!doctype html><html><body><script type="module">
+import landTopo from "world-atlas/land-50m.json";
+import countriesTopo from "world-atlas/countries-110m.json";
+import pakistan from "/src/assets/pakistan-districts.geo.json";
+import { paintEarth } from "/src/components/home3d/earthPaint.js";
+const b64 = async (blob) => { const a = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); };
+window.gen = async (mobile) => {
+  const t0 = performance.now();
+  const t = paintEarth({ mobile, pakistan, landTopo, countriesTopo });
+  const ms = performance.now() - t0, out = { ms };
+  for (const [k, q] of [["map", 0.86], ["specularMap", 0.7], ["emissiveMap", 0.85], ["clouds", 0.8]]) {
+    const { w, h, buffer } = t[k]; const c = new OffscreenCanvas(w, h);
+    c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buffer), w, h), 0, 0);
+    out[k] = await b64(await c.convertToBlob({ type: "image/webp", quality: q }));
+  }
+  return out;
+};
+window.ready = true;
+</script></body></html>

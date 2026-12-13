@@ -33,7 +33,10 @@ import {
 import {
   getAlerts,
   createAlert,
-} from "../../services/droughtService";
+  withdrawAlert,
+  subscribeAlerts,
+  NATIONAL,
+} from "../../services/alertsService";
 
 
 // ============================================================
@@ -182,7 +185,7 @@ export default function Alerts() {
 
 
         const result =
-          await v3("pdma","national?level=district").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7)}))}));
+          await v3("pdma","national?level=district").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7),forecast_month:r.target_date}))}));
 
 
         console.log(
@@ -244,6 +247,8 @@ export default function Alerts() {
                 predictionStatus:
                   item.prediction_status ||
                   "Unknown",
+                locId: item.id,
+                forecastMonth: item.forecast_month,
 
               };
 
@@ -388,7 +393,7 @@ export default function Alerts() {
 
 
         const result =
-          await getAlerts();
+          await getAlerts({ includeWithdrawn: true });
 
 
         console.log(
@@ -442,12 +447,13 @@ export default function Alerts() {
 
 
     loadAlertHistory();
-
-
+    // live: another officer's alert (or a withdrawal) shows up without a refresh
+    const unsubscribe = subscribeAlerts(() => {
+      getAlerts({ includeWithdrawn: true }).then((rows) => { if (!cancelled) setAlerts(rows); }).catch(() => {});
+    });
     return () => {
-
       cancelled = true;
-
+      unsubscribe();
     };
 
   }, []);
@@ -597,6 +603,17 @@ export default function Alerts() {
   // DISPATCH ALERT
   // ==========================================================
 
+  async function handleWithdraw(alert) {
+    if (!window.confirm(`Withdraw alert ${alert.ref || ""} for ${alert.district}? Farmers and the public will stop seeing it.`)) return;
+    try {
+      const updated = await withdrawAlert(alert.id);
+      setAlerts((current) => current.map((a) => (a.id === updated.id ? updated : a)));
+      showToast("Alert withdrawn", "success");
+    } catch (err) {
+      showToast(err?.message || "Could not withdraw the alert", "error");
+    }
+  }
+
   async function handleSend(e) {
 
     e.preventDefault();
@@ -632,7 +649,10 @@ export default function Alerts() {
 
 
       const payload = {
-
+        province: selectedDistrict?.province,
+        locId: selectedDistrict?.locId,
+        probability: selectedDistrict?.droughtProbability,
+        forecastMonth: selectedDistrict?.forecastMonth,
         district:
           form.district,
 
@@ -665,14 +685,7 @@ export default function Alerts() {
 
 
       if (newAlert) {
-
-        setAlerts(
-          (current) => [
-            newAlert,
-            ...current,
-          ]
-        );
-
+        setAlerts((current) => [newAlert, ...current.filter((a) => a.id !== newAlert.id)]);
       }
 
 
@@ -688,7 +701,7 @@ export default function Alerts() {
 
 
       showToast(
-        `Alert dispatched to ${form.district}`,
+        `Alert sent to ${form.district}. Farmers and the public there see it now.`,
         "success"
       );
 
@@ -822,6 +835,11 @@ export default function Alerts() {
               )}
 
 
+              {!loading && (
+                <option value={NATIONAL}>
+                  All Pakistan (national alert)
+                </option>
+              )}
               {!loading &&
                 districts.map(
                   (district) => (
@@ -1124,7 +1142,7 @@ export default function Alerts() {
                       >
 
                         <td className="py-2.5 font-mono text-xs text-ink/50">
-                          {alert.id}
+                          {alert.ref || alert.id}
                         </td>
 
 
@@ -1164,17 +1182,22 @@ export default function Alerts() {
 
                           <span
                             className={
-                              alert.status ===
-                              "Delivered"
+                              alert.status === "Active"
                                 ? "text-green-700 text-xs font-medium"
-                                : "text-ink/50 text-xs"
+                                : "text-ink/50 text-xs line-through"
                             }
                           >
-
-                            {alert.status ||
-                              "Delivered"}
-
+                            {alert.status}
                           </span>
+                          {alert.status === "Active" && (
+                            <button
+                              type="button"
+                              className="ms-2 text-xs font-medium text-danger hover:underline"
+                              onClick={() => handleWithdraw(alert)}
+                            >
+                              Withdraw
+                            </button>
+                          )}
 
                         </td>
 

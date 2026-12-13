@@ -15,11 +15,13 @@ import "./guest.css";
 
 // The four preview cities: the settlement-level location and the district outline to light up.
 const CITIES = [
-  { key: "rawalpindi", name: "Rawalpindi", ur: "راولپنڈی", province: "Punjab", fallbackId: "CITY_1166993", lat: 33.597, lon: 73.048 },
+  // on phones the label goes under the pin, so it isn't cut off at the screen's right edge
+  { key: "rawalpindi", name: "Rawalpindi", ur: "راولپنڈی", province: "Punjab", fallbackId: "CITY_1166993", lat: 33.597, lon: 73.048, narrowSide: "bottom" },
   { key: "peshawar", name: "Peshawar", ur: "پشاور", province: "Khyber Pakhtunkhwa", fallbackId: "CITY_1168197", lat: 34.008, lon: 71.578, side: "left" },
   { key: "quetta", name: "Quetta", ur: "کوئٹہ", province: "Balochistan", fallbackId: "CITY_1167528", lat: 30.184, lon: 67.001 },
   { key: "karachi", name: "Karachi", ur: "کراچی", province: "Sindh", fallbackId: "CITY_1174872", lat: 24.861, lon: 67.01 },
 ];
+const labelOffset = (side) => (side === "left" ? [-10, 0] : side === "bottom" ? [0, 10] : [10, 0]);
 const LEVELS = [
   { en: "No warning", ur: "کوئی خطرہ نہیں", color: "#3fae49" },
   { en: "Drought risk", ur: "خشک سالی کا خطرہ", color: "#e0a106" },
@@ -156,7 +158,7 @@ export default function GuestDashboard() {
                 <CircleMarker key={c.key} center={[c.lat, c.lon]} radius={sel === c.key ? 11 : 8}
                   pathOptions={{ color: "#ffffff", weight: 2.5, fillColor: col, fillOpacity: 1, className: "gst-pin" }}
                   eventHandlers={{ click: () => pick(c) }}>
-                  <LTooltip permanent direction={c.side || "right"} offset={[c.side === "left" ? -10 : 10, 0]} className="gst-label">
+                  <LTooltip permanent direction={(narrow && c.narrowSide) || c.side || "right"} offset={labelOffset((narrow && c.narrowSide) || c.side)} className="gst-label">
                     <b>{ur ? c.ur : c.name}</b> <span>{pct}</span>
                   </LTooltip>
                 </CircleMarker>

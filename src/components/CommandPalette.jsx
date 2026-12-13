@@ -5,7 +5,11 @@ import {
   UserCheck, FileText, UserPlus, Settings, Sprout, Droplets, TrendingDown,
   CalendarDays, BookOpen, Sun, Moon, Languages, Home, LogOut, MapPin, Command,
 } from "lucide-react";
-import { districts, severityColor } from "../data/dummyData";
+import { v3 } from "../v3/api";
+import { searchPlaces } from "./PlaceSearch";
+
+// dot colour by this month's V3 warning level (no warning / drought / severe)
+const WARNING_DOT = ["#3fae49", "#db9c17", "#c0392b"];
 import { useTheme } from "../theme/ThemeContext";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -50,6 +54,24 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [districts, setDistricts] = useState([]);
+
+  // real districts with this month's forecast, loaded the first time the palette opens
+  useEffect(() => {
+    if (!open || districts.length) return undefined;
+    const ac = new AbortController();
+    // every district, tehsil and city / town with this month's forecast
+    v3("pdma", "national", ac.signal)
+      .then((x) => {
+        const names = new Map(x.items.map((r) => [r.loc_id, r.name]));
+        setDistricts(x.items.map((r) => ({
+          id: r.loc_id, name: r.name, level: r.level, group: r.warning_group, dist_id: r.dist_id, teh_id: r.teh_id, province: r.province,
+          sub: [r.level === "settlement" ? "City / town" : r.level === "tehsil" ? "Tehsil" : "District", r.level !== "district" && names.get(r.dist_id), r.province].filter(Boolean).join(" · "),
+        })));
+      })
+      .catch(() => {});
+    return () => ac.abort();
+  }, [open, districts.length]);
 
   const base = pathname.startsWith("/farmer") ? "/farmer" : pathname.startsWith("/public") ? "/public" : pathname.startsWith("/pdma") ? "/pdma" : null;
 
@@ -89,17 +111,16 @@ export default function CommandPalette() {
     }
 
     if (q) {
-      districts
-        .filter((d) => d.name.toLowerCase().includes(q))
-        .slice(0, 5)
+      searchPlaces(districts, q, 6)
         .forEach((d) => {
           results.push({
             type: "district",
             label: d.name,
-            sub: d.province,
-            dot: severityColor[d.severity],
+            sub: d.sub,
+            dot: WARNING_DOT[d.group] || WARNING_DOT[0],
             icon: MapPin,
-            action: () => navigate(`${base || "/pdma"}/district/${d.id}`),
+            // NDMA: open the map zoomed to the place; farmers / public: that place's forecast page
+            action: () => navigate(!base || base === "/pdma" ? `/pdma/map?place=${encodeURIComponent(d.id)}` : `${base}/district/${d.id}`),
           });
         });
     }
@@ -116,7 +137,7 @@ export default function CommandPalette() {
     });
 
     return results;
-  }, [query, base, theme, lang]);
+  }, [query, base, theme, lang, districts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function runItem(item) {
     if (!item) return;
@@ -158,7 +179,7 @@ export default function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search pages, districts, or actions..."
+            placeholder="Search pages, districts, tehsils, towns or actions..."
             className="bg-transparent outline-none text-sm w-full placeholder:text-ink/35"
           />
           <kbd className="text-[10px] text-ink/35 border border-line rounded px-1.5 py-0.5 font-mono shrink-0">Esc</kbd>

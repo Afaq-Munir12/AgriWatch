@@ -81,7 +81,12 @@ export default function Topbar({ title, subtitle, contentLoading = false }) {
 
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {showDistrictSearch && <DistrictSearch />}
-        <NotificationDropdown viewAllHref={alertsHref} />
+        <NotificationDropdown
+          viewAllHref={alertsHref}
+          audience={base === "/farmer" ? "farmers" : base === "/public" ? "public" : undefined}
+          district={base === "/pdma" ? "" : profile.district}
+          userId={profile.userId}
+        />
         <ProfileDropdown
           displayName={displayName}
           subtitle={displaySubtitle}

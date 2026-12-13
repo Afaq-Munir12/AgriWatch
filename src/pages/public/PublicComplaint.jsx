@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -9,7 +9,7 @@ import { useComplaints } from "../../store/ComplaintsContext";
 import { useCurrentProfile } from "../../supabase/useCurrentProfile";
 import { useToast } from "../../components/ToastContext";
 import { addRipple } from "../../utils/ripple";
-import { districts } from "../../data/dummyData";
+import { getBuiltInDistricts } from "../../services/locationService";
 import { Paperclip, Send, X, CheckCircle2, Bug } from "lucide-react";
 
 const MAX_PHOTO_MB = 3;
@@ -41,6 +41,9 @@ export default function PublicComplaint() {
     description: "",
   });
   const [file, setFile] = useState(null);
+  // Pakistan's official district list (177 districts, same list as sign-up)
+  const [districts, setDistricts] = useState([]);
+  useEffect(() => { getBuiltInDistricts().then(setDistricts).catch(() => setDistricts([])); }, []);
   const [preview, setPreview] = useState(null);
   const [fileError, setFileError] = useState("");
   const [busy, setBusy] = useState(false);
