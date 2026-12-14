@@ -17,7 +17,7 @@
 
 import { CROP_BY_ID } from "./cropTable.js";
 import {
-  M3_PER_ACRE_MM, M3_PER_CUSEC_HOUR, addDays, criticalNow, daysBetween, effectiveRain, kcAt, stageAt, totalDays,
+  M3_PER_ACRE_MM, M3_PER_CUSEC_HOUR, addDays, criticalNow, daysBetween, effectiveRain, kcAt, perennialStage, stageAt, totalDays,
 } from "./waterCalc.js";
 import { closuresFor, isClosed } from "./canalCalendar.js";
 
@@ -29,11 +29,8 @@ export const SCHED_SOURCES = {
 };
 
 // [root depth m (shallow end of FAO range), p]. Rice is handled as a ponded field instead.
-export const ROOT = {
-  wheat: [1.0, 0.55], cotton: [1.0, 0.65], sugarcane: [1.2, 0.65], maize: [1.0, 0.55],
-  sorghum: [1.0, 0.55], millet: [1.0, 0.55], gram: [0.6, 0.5], mustard: [1.0, 0.6],
-  potato: [0.4, 0.35], onion: [0.3, 0.3], berseem: [0.6, 0.5], citrus: [1.2, 0.5], dates: [1.5, 0.5],
-};
+// Every crop carries its own [root depth, p] in cropTable.js (crop.root).
+export const ROOT = new Proxy({}, { get: (_, id) => CROP_BY_ID[id]?.root });
 const ROOT_START = 0.2; // m at sowing (FAO-56 uses 0.15-0.20)
 
 // θFC − θWP, mm of water per metre of soil (FAO-56 Table 19, middle of range)
@@ -136,7 +133,7 @@ export function buildSchedule({ field, canal, tubewell, weather, ml = {}, today 
       const s = ymd(d), w = wByDate[s];
       if (!w) continue;
       const das = dasOf(s);
-      const etc = kcAt(crop, das) * w.et0 + (rice ? RICE.seepage : 0);
+      const etc = kcAt(crop, das, s) * w.et0 + (rice ? RICE.seepage : 0);
       dr = Math.min(bucket(das).taw, Math.max(0, dr + etc - effectiveRain(w.rain)));
     }
     startNote = "lastWatered";
@@ -161,9 +158,9 @@ export function buildSchedule({ field, canal, tubewell, weather, ml = {}, today 
     const s = ymd(date);
     const w = wByDate[s] || { et0: 0, rain: 0, missing: true };
     const das = dasOf(s);
-    const st = crop.perennial ? { key: "mid" } : stageAt(crop, das);
+    const st = crop.perennial ? perennialStage(crop, s) : stageAt(crop, das);
     const active = crop.perennial || (das >= 0 && st.key !== "done");
-    const kc = active ? kcAt(crop, das) : 0;
+    const kc = active ? kcAt(crop, das, s) : 0;
     const etc = active ? kc * w.et0 + (rice ? RICE.seepage : 0) : 0;
     const rainFactor = i < 7 ? 1 : farRainFactor;
     const rainEff = effectiveRain(w.rain) * rainFactor;
@@ -205,7 +202,7 @@ export function buildSchedule({ field, canal, tubewell, weather, ml = {}, today 
           const s2 = ymd(addDays(today, i + k));
           const w2 = wByDate[s2] || { et0: w.et0, rain: 0 };
           const das2 = dasOf(s2);
-          const use2 = kcAt(crop, das2) * w2.et0 + (rice ? RICE.seepage : 0);
+          const use2 = kcAt(crop, das2, s2) * w2.et0 + (rice ? RICE.seepage : 0);
           need = Math.max(0, need + use2 - effectiveRain(w2.rain) * (i + k < 7 ? 1 : farRainFactor));
           dry += use2;
           peak = Math.max(peak, need);
@@ -288,7 +285,7 @@ export function buildSchedule({ field, canal, tubewell, weather, ml = {}, today 
       if (das0 == null) das0 = das;
       const st2 = crop.perennial ? { key: "mid" } : stageAt(crop, das);
       if (!crop.perennial && (das < 0 || st2.key === "done")) continue;
-      use += kcAt(crop, das) * et0Avg + (rice ? RICE.seepage : 0);
+      use += kcAt(crop, das, s2) * et0Avg + (rice ? RICE.seepage : 0);
     }
     const b0 = bucket(das0 ?? 0);
     const allow = rice ? b0.raw : (ROOT[crop.id] || [1, 0.5])[1] * b0.taw * strict;

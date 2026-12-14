@@ -28,8 +28,11 @@ async function loadRisk(signal) {
   return { points, month, districts: districts.length, groups };
 }
 
-export default function Home3D({ onData }) {
+export default function Home3D({ onData, rtl = false }) {
   const canvasRef = useRef(null);
+  const sceneRef = useRef(null);
+  const rtlRef = useRef(rtl);
+  rtlRef.current = rtl;
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function Home3D({ onData }) {
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120));
     const boot = () => sceneCode.then(({ createJourney }) => {
       if (!alive || !canvasRef.current) return;
-      try { scene = createJourney(canvasRef.current, { reduced, mobile }); }
+      try { scene = createJourney(canvasRef.current, { reduced, mobile, rtl: rtlRef.current }); sceneRef.current = scene; }
       catch { setFailed(true); return; }
       import("../../assets/pakistan-districts.geo.json").then((m) => alive && scene.setBoundary(m.default || m));
       risk
@@ -96,8 +99,11 @@ export default function Home3D({ onData }) {
       window.removeEventListener("aw-motion-change", onMotion);
       window.removeEventListener("aw-weather", onWeather);
       scene?.dispose();
+      sceneRef.current = null;
     };
   }, [onData]);
+  // switching English ⇄ Urdu moves the Earth to the side opposite the text
+  useEffect(() => { sceneRef.current?.setRtl(rtl); }, [rtl]);
 
   if (failed) return <div className="h3d-fallback" aria-hidden="true" />;
   return (

@@ -8,6 +8,7 @@ import { modeledLocations, v3 } from "./api";
 import WaterNearMap from "./WaterNearMap";
 import IrrigationPlanView from "./IrrigationPlanView";
 import { CROPS, CROP_BY_ID, findCrop } from "./crops/cropTable";
+import CropPicker from "./CropPicker";
 import { ACRES_PER_KANAL, cusecFromDrum, daysBetween } from "./crops/waterCalc";
 import { CANALS } from "./crops/canalCalendar";
 import { SOILS, buildSchedule, fetchWeather, toIcs } from "./crops/scheduler";
@@ -262,9 +263,7 @@ export default function IrrigationPlanner() {
                 <div><label className={label} htmlFor="ip-name">{tr("name", lang)}</label>
                   <input id="ip-name" className={input} value={cur.name} placeholder={ur ? "مثلاً: نہر والا کھیت" : "e.g. Canal-side field"} onChange={(e) => set({ name: e.target.value })} /></div>
                 <div><span className={label}>{tr("crop", lang)}</span>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                    {CROPS.map((c) => <button key={c.id} type="button" className={chip(c.id === cur.cropId)} onClick={() => set({ cropId: c.id })}>{ur ? c.ur : c.en}</button>)}
-                  </div></div>
+                  <CropPicker value={cur.cropId} chip={chip} ur={ur} onChange={(c) => set({ cropId: c.id })} /></div>
                 {!crop.perennial && <div><label className={label} htmlFor="ip-sow">{tr("sown", lang)}</label>
                   <input id="ip-sow" type="date" className={input} value={cur.sowDate} onChange={(e) => set({ sowDate: e.target.value })} /></div>}
                 <div><span className={label}>{tr("size", lang)}</span>

@@ -42,7 +42,7 @@ function ForecastCard({row,village,lang}){
  <p className="text-sm text-white/80">{ur?"یہ خطرے کی پیش گوئی ہے، حتمی حالت نہیں۔":"This is a forecast risk, not a confirmed drought condition."}</p>
  </div><RiskRing value={row.p_drought} tone={row.warning_group}/></div></section>
  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 aw-stagger"><StatCard label="Predicted SPI condition" value={row.spi_severity_label}/><StatCard label="Predicted SPI-3" value={num(row.predicted_spi,3)}/><StatCard label="Severe/extreme risk" value={num(row.p_severe_extreme*100,1)} unit="%"/><StatCard label="SPI uncertainty (nominal 80%)" value={`${num(row.spi_lower)} to ${num(row.spi_upper)}`}/></div>
- {row.warning_spi_review_required&&<Card><p className="text-sm text-warn">The risk warning and SPI condition disagree. Review before taking action.</p></Card>}
+ {row.warning_spi_review_required&&<div className="aw-prepared" role="note"><span aria-hidden="true">🌤️</span><div><p className="font-semibold">{ur?"تیار رہیں، پریشان نہ ہوں۔":"Be prepared, not alarmed."}</p><p className="text-sm">{ur?"اس مہینے خشک موسم کا امکان معمول سے زیادہ ہے، لیکن سب سے زیادہ امکان یہی ہے کہ بارش تقریباً معمول کے مطابق ہو۔ جہاں ہو سکے پانی بچائیں اور اگلے ہفتے دوبارہ دیکھیں۔":"The chance of a dry month is higher than usual, but the most likely rainfall is still close to normal. Save water where you can and check again next week."}</p></div></div>}
  <p className="text-xs text-ink/60">ERA5 observation month: {row.environment_observation_month.slice(0,7)} · NASA rainfall: {row.nasa_observation_month.slice(0,7)} · Forecast issued: {row.forecast_generated_utc.slice(0,10)} · Research forecast, not an official alert.</p></>
 }
 function History({role,id}){

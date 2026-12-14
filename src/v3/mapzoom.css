@@ -107,3 +107,10 @@
 
 /* a town / tehsil is open: other places' labels step back so only it stands out */
 .aw-map-stage.is-isolate .aw-place-label:not(.is-focus-label) { visibility: hidden; } /* Leaflet sets opacity inline */
+
+/* "Be prepared, not alarmed": the drought chance is raised but the likely rainfall is still near normal */
+.aw-prepared { display: flex; gap: .8rem; align-items: flex-start; padding: 1rem 1.15rem; border-radius: 1.1rem; background: #fff8e6; color: #6b4a00; border: 1px solid #f3dfa6; }
+.aw-prepared > span { font-size: 1.4rem; line-height: 1; }
+.aw-prepared p + p { margin-top: .2rem; color: #7a5a12; }
+.dark .aw-prepared { background: rgba(243, 190, 60, .1); border-color: rgba(243, 190, 60, .25); color: #f6d98c; }
+.dark .aw-prepared p + p { color: #e9cf8a; }

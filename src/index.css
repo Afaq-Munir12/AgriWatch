@@ -1185,10 +1185,7 @@ html[dir="rtl"] .sidebar-polished nav a:hover { transform:translateX(-3px); }
 }
 
 /* Urdu homepage / auth readability */
-.i18n-ur .hm-hero-item.font-display {
-  font-size: clamp(2.15rem, 5vw, 3.65rem) !important;
-  line-height: 1.55 !important;
-}
+/* (the Urdu hero headline size now lives in pages/home3d.css: .i18n-ur .h3d-h1) */
 
 .i18n-ur .hm-hero-item.text-ink\/60,
 .i18n-ur .hm-hero-item p,

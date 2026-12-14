@@ -3,6 +3,7 @@ import Topbar from "../components/Topbar";
 import { useLanguage } from "../i18n/LanguageContext";
 import { v3 } from "./api";
 import { CROPS, CROP_BY_ID, CROP_SOURCES, estimatedParts } from "./crops/cropTable";
+import CropPicker from "./CropPicker";
 import {
   ACRES_PER_KANAL, STAGE_NAMES, cusecFromDrum, fetchWeek, fieldPlan, totalDays,
 } from "./crops/waterCalc";
@@ -131,14 +132,7 @@ export default function WaterCalculator() {
           <section className={`${card} space-y-5`}>
             <div>
               <span className={label}>{tr("crop", lang)}</span>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {CROPS.map((c) => (
-                  <button key={c.id} type="button" className={chip(c.id === cropId)}
-                    onClick={() => { setCropId(c.id); setSowDate(defaultSowDate(c)); }}>
-                    {ur ? c.ur : c.en}
-                  </button>
-                ))}
-              </div>
+              <CropPicker value={cropId} chip={chip} ur={ur} onChange={(c) => { setCropId(c.id); setSowDate(defaultSowDate(c)); }} />
             </div>
 
             {!crop.perennial && (
@@ -290,14 +284,14 @@ export default function WaterCalculator() {
                     const m = (n) => new Date(2000, n - 1, 1).toLocaleString("en", { month: "short" });
                     return (
                       <tr key={c.id} className="border-b border-[#eeeee6] align-top">
-                        <td className="py-2 pr-3 font-semibold">{c.en}<div className="font-normal" dir="rtl">{c.ur}</div></td>
+                        <td className="py-2 pr-3 font-semibold">{c.en}<div className="font-normal" dir="rtl">{c.ur}</div>{c.proxyOf && <div className="font-normal text-[11px] text-[#7a5200]">FAO values of {c.proxyOf}</div>}</td>
                         <td className="pr-3">{c.perennial ? "Orchard" : `${m(c.sow[0])}–${m(c.sow[1])}`}</td>
                         <td className="pr-3">{c.perennial ? "–" : `${c.stages.join(" / ")} = ${totalDays(c)}`}</td>
                         <td className="pr-3">{c.kc.join(" / ")}</td>
                         <td className="pr-3">{c.ky ?? "–"}</td>
                         <td className="pr-3">{c.irrigations || "–"}</td>
                         <td className="pr-3">{(c.critical || []).map((x) => x.en).join("; ") || "–"}</td>
-                        <td>{[c.sowSrc, c.stagesSrc, c.kcSrc, c.kySrc, c.criticalSrc].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).map((s) => (
+                        <td>{[c.sowSrc, c.stagesSrc, c.kcSrc, c.rootSrc, c.kySrc, c.criticalSrc].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).map((s) => (
                           <span key={s} className={`inline-block mr-1 mb-1 px-1.5 rounded ${s === "ESTIMATE" ? "bg-[#fff4d6] text-[#7a5200]" : "bg-[#f4f3ec]"}`} title={CROP_SOURCES[s]}>{s}</span>
                         ))}</td>
                       </tr>

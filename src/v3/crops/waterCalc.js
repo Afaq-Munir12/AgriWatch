@@ -43,6 +43,8 @@ export const STAGE_NAMES = {
   mid: { en: "Flowering and grain / fruit", ur: "پھول اور دانہ / پھل" },
   late: { en: "Ripening", ur: "پکنا" },
   done: { en: "Ready to harvest", ur: "کٹائی کے لیے تیار" },
+  dormant: { en: "Resting (leafless in winter)", ur: "آرام کا وقت (سردیوں میں پتے نہیں)" },
+  orchard: { en: "Fruit tree, growing season", ur: "پھلدار درخت، بڑھوتری کا موسم" },
   notSown: { en: "Not sown yet", ur: "ابھی بوائی نہیں ہوئی" },
 };
 
@@ -61,10 +63,24 @@ export function stageAt(crop, das) {
   return { key: "done", index: 4 };
 }
 
+// Trees and other perennials: "resting" in their leafless months, otherwise "growing season".
+export function perennialStage(crop, date) {
+  const m = typeof date === "string" ? Number(date.slice(5, 7)) : new Date(date).getMonth() + 1;
+  if (crop.dormant?.includes(m)) return { key: "dormant", index: 2 };
+  return { key: crop.group === "fruit" ? "orchard" : "mid", index: 2 };
+}
+
 // FAO-56 Kc curve (Figure 25 / equation 66).
-export function kcAt(crop, das) {
+// date (optional): lets leafless deciduous trees use Kc ini in their bare months.
+export function kcAt(crop, das, date) {
   const [ini, mid, end] = crop.kc;
-  if (crop.perennial) return mid;
+  if (crop.perennial) {
+    if (crop.dormant && date) {
+      const m = (typeof date === "string" ? Number(date.slice(5, 7)) : new Date(date).getMonth() + 1);
+      if (crop.dormant.includes(m)) return ini;
+    }
+    return mid;
+  }
   const [L1, L2, L3, L4] = crop.stages;
   if (das < 0) return 0;
   if (das < L1) return ini;
@@ -98,7 +114,7 @@ export function weekNeed({ crop, sowDate, days, acres, efficiency = 0.6 }) {
   let etc = 0, rainEff = 0, rainRaw = 0, et0 = 0;
   const perDay = days.map((d) => {
     const das = crop.perennial ? 0 : daysBetween(sowDate, d.date);
-    const kc = kcAt(crop, das);
+    const kc = kcAt(crop, das, d.date);
     const use = kc * (d.et0 || 0);
     const eff = effectiveRain(d.rain || 0);
     etc += use; rainEff += eff; rainRaw += d.rain || 0; et0 += d.et0 || 0;
@@ -126,11 +142,11 @@ export function fieldPlan({ cropId, sowDate, acres, cusec, efficiency = 0.6, day
   const crop = CROP_BY_ID[cropId];
   if (!crop) return null;
   const das = crop.perennial ? null : daysBetween(sowDate, today);
-  const stage = crop.perennial ? stageAt(crop, 0) : stageAt(crop, das);
+  const stage = crop.perennial ? perennialStage(crop, today) : stageAt(crop, das);
   const need = weekNeed({ crop, sowDate, days, acres, efficiency });
   return {
     crop, das, stage,
-    kcToday: crop.perennial ? crop.kc[1] : kcAt(crop, das),
+    kcToday: crop.perennial ? kcAt(crop, 0, today) : kcAt(crop, das),
     critical: crop.perennial ? [] : criticalNow(crop, das, 7),
     daysToHarvest: crop.perennial ? null : totalDays(crop) - das,
     need,
