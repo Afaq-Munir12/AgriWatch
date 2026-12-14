@@ -70,6 +70,11 @@ function useAdminPortalDataSource() {
     [mobileRequests]
   );
 
+  const pendingVerification = useMemo(
+    () => websiteRequests.filter((r) => lower(r.role) === "farmer" && r.verification_status === "pending"),
+    [websiteRequests]
+  );
+
   const counts = useMemo(() => {
     const approvedWebsite = websiteRequests.filter((r) => lower(r.status) === "approved");
     const rejectedWebsite = websiteRequests.filter((r) => lower(r.status) === "rejected");
@@ -87,6 +92,8 @@ function useAdminPortalDataSource() {
       pendingWebsite: pendingWebsite.length,
       pendingAdmin: pendingAdmin.length,
       pendingMobile: pendingMobile.length,
+      pendingVerification: pendingVerification.length,
+      verifiedFarmers: websiteRequests.filter((r) => lower(r.role) === "farmer" && r.verification_status === "verified").length,
       totalApprovedRequests: approvedWebsite.length + approvedAdmin.length + approvedMobile.length,
       totalRejectedRequests: rejectedWebsite.length + rejectedAdmin.length + rejectedMobile.length,
       recentApprovals30d: directory.filter((r) => daysAgo(r.approved_at || r.created_at) <= 30).length,
@@ -103,6 +110,7 @@ function useAdminPortalDataSource() {
     pendingWebsite,
     pendingAdmin,
     pendingMobile,
+    pendingVerification,
   ]);
 
   const queries = [

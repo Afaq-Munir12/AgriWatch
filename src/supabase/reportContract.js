@@ -5,6 +5,7 @@ export function complaintFromRow(row) {
     id: row.ref || row.id,
     farmer: row.reporter_name || "Anonymous",
     role: row.reporter_role || "farmer",
+    reporterVerified: Boolean(row.reporter_verified),
     phone: row.reporter_phone || "",
     district: row.district || "—",
     category: row.category || "Other",

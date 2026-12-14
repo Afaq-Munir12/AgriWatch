@@ -1,0 +1,113 @@
+/* Plain-language forecast for farmers and the public (sf-*) */
+.sf-wrap { display: grid; gap: 1rem; }
+
+/* ---------- verdict ---------- */
+.sf-hero {
+  position: relative; overflow: hidden; display: flex; gap: 1.4rem; align-items: center;
+  padding: 1.5rem 1.6rem; border-radius: 1.6rem;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--tone) 26%, transparent), transparent 60%),
+    color-mix(in oklab, var(--tone) 9%, var(--color-surface));
+  border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--color-line));
+  animation: sf-rise .45s cubic-bezier(.2,.8,.2,1) both;
+}
+.sf-hero-art { position: relative; flex-shrink: 0; width: 5.4rem; height: 5.4rem; display: grid; place-items: center; }
+.sf-hero-icon {
+  position: relative; z-index: 1; width: 5.4rem; height: 5.4rem; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; background: var(--tone);
+  box-shadow: 0 12px 30px -10px color-mix(in oklab, var(--tone) 80%, transparent);
+}
+.sf-level-2 .sf-hero-icon, .sf-level-3 .sf-hero-icon { animation: sf-pulse 2.4s ease-in-out infinite; }
+.sf-rays {
+  position: absolute; inset: -0.6rem; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--tone) 35%, transparent) 0 8deg, transparent 8deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%, #000 70%, transparent 72%);
+          mask: radial-gradient(circle, transparent 58%, #000 60%, #000 70%, transparent 72%);
+  animation: sf-spin 28s linear infinite;
+}
+.sf-hero-text { min-width: 0; flex: 1; }
+.sf-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
+.sf-pill {
+  display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .3rem .8rem;
+  background: var(--tone); color: #fff; font-size: .78rem; font-weight: 800; letter-spacing: .01em;
+}
+.sf-pill-soft { background: color-mix(in oklab, var(--tone) 14%, transparent); color: color-mix(in oklab, var(--tone) 80%, var(--color-ink)); }
+.sf-place { font-size: .82rem; font-weight: 600; color: color-mix(in oklab, var(--color-ink) 62%, transparent); }
+.sf-headline { font-family: var(--font-display, inherit); font-weight: 700; font-size: clamp(1.35rem, 2.6vw, 1.95rem); line-height: 1.25; margin-top: .55rem; color: var(--color-ink); }
+.sf-support { margin-top: .45rem; font-size: .95rem; line-height: 1.6; color: color-mix(in oklab, var(--color-ink) 72%, transparent); max-width: 52rem; }
+.sf-hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .85rem; font-size: .75rem; color: color-mix(in oklab, var(--color-ink) 52%, transparent); }
+.sf-listen {
+  display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .4rem .85rem;
+  border: 1px solid color-mix(in oklab, var(--tone) 40%, var(--color-line)); background: var(--color-surface);
+  color: color-mix(in oklab, var(--tone) 80%, var(--color-ink)); font-weight: 700; font-size: .78rem;
+}
+.sf-listen:hover { background: color-mix(in oklab, var(--tone) 10%, var(--color-surface)); }
+
+/* ---------- question → answer tiles ---------- */
+.sf-tiles { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); }
+.sf-tile {
+  position: relative; border-radius: 1.15rem; padding: 1rem 1.05rem 1.05rem; background: var(--color-surface);
+  border: 1px solid var(--color-line); display: grid; gap: .35rem; align-content: start;
+  animation: sf-rise .45s cubic-bezier(.2,.8,.2,1) both;
+}
+.sf-tile:nth-child(2) { animation-delay: .05s; } .sf-tile:nth-child(3) { animation-delay: .1s; } .sf-tile:nth-child(4) { animation-delay: .15s; }
+.sf-tile::before { content: ""; position: absolute; inset-inline-start: 0; top: 1rem; bottom: 1rem; width: 4px; border-radius: 4px; background: var(--tone); }
+.sf-tile-head { display: flex; align-items: center; gap: .55rem; }
+.sf-tile-icon { width: 2.1rem; height: 2.1rem; border-radius: .7rem; display: grid; place-items: center; flex-shrink: 0; color: var(--tone); background: color-mix(in oklab, var(--tone) 13%, transparent); }
+.sf-tile-q { font-size: .78rem; font-weight: 700; color: color-mix(in oklab, var(--color-ink) 55%, transparent); }
+.sf-tile-a { font-size: 1.08rem; font-weight: 800; line-height: 1.3; color: color-mix(in oklab, var(--tone) 70%, var(--color-ink)); margin-top: .15rem; }
+.sf-tile-d { font-size: .84rem; line-height: 1.55; color: color-mix(in oklab, var(--color-ink) 68%, transparent); }
+.sf-tile-when { font-size: .7rem; color: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+
+/* ---------- what to do ---------- */
+.sf-todo { border-radius: 1.3rem; padding: 1.15rem 1.2rem; background: var(--color-surface); border: 1px solid var(--color-line); display: grid; gap: .9rem; }
+.sf-todo-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.sf-todo-head h3 { font-family: var(--font-display, inherit); font-weight: 700; font-size: 1.15rem; }
+.sf-steps { display: grid; gap: .55rem; list-style: none; padding: 0; margin: 0; }
+.sf-steps li {
+  display: flex; align-items: center; gap: .75rem; padding: .7rem .8rem; border-radius: .9rem;
+  background: color-mix(in oklab, var(--color-primary) 4%, var(--color-surface)); border: 1px solid color-mix(in oklab, var(--color-primary) 10%, var(--color-line));
+  animation: sf-rise .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 60ms + .15s);
+}
+.sf-step-icon { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: color-mix(in oklab, var(--color-primary) 13%, transparent); color: var(--color-primary); }
+.sf-step-text { flex: 1; font-size: .93rem; line-height: 1.5; color: color-mix(in oklab, var(--color-ink) 85%, transparent); }
+.sf-step-link { display: inline-flex; align-items: center; gap: .15rem; font-size: .78rem; font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+.sf-todo-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sf-btn { display: inline-flex; align-items: center; gap: .45rem; border-radius: .85rem; padding: .7rem 1rem; font-size: .85rem; font-weight: 700; border: 1px solid var(--color-line); background: var(--color-surface); color: color-mix(in oklab, var(--color-ink) 80%, transparent); min-height: 2.9rem; }
+.sf-btn:hover { border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-line)); color: var(--color-primary); }
+.sf-btn-main { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.sf-btn-main:hover { color: #fff; filter: brightness(1.06); }
+
+.sf-honest { display: flex; gap: .45rem; align-items: flex-start; font-size: .78rem; line-height: 1.5; color: color-mix(in oklab, var(--color-ink) 55%, transparent); }
+.sf-honest svg { flex-shrink: 0; margin-top: .15rem; }
+
+/* ---------- expert details toggle ---------- */
+.sf-expert { border: 1px dashed var(--color-line); border-radius: 1.2rem; padding: .2rem .9rem; background: transparent; }
+.sf-expert > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; padding: .8rem 0; font-weight: 700; font-size: .88rem; color: color-mix(in oklab, var(--color-ink) 62%, transparent); }
+.sf-expert > summary::-webkit-details-marker { display: none; }
+.sf-expert > summary .sf-chev { transition: transform .2s; }
+.sf-expert[open] > summary .sf-chev { transform: rotate(90deg); }
+.sf-expert > summary small { font-weight: 500; color: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+.sf-expert[open] { padding-bottom: 1rem; }
+.sf-expert-body { display: grid; gap: 1.1rem; }
+
+/* RTL: arrows point the reading direction */
+[dir="rtl"] .sf-flip { transform: scaleX(-1); }
+[dir="rtl"] .sf-expert[open] > summary .sf-chev { transform: rotate(90deg) scaleX(-1); }
+.i18n-ur .sf-headline { line-height: 1.75; font-size: clamp(1.3rem, 2.4vw, 1.8rem); }
+.i18n-ur .sf-support, .i18n-ur .sf-step-text, .i18n-ur .sf-tile-d { line-height: 1.95; }
+.i18n-ur .sf-tile-a { line-height: 1.7; }
+
+@media (max-width: 640px) {
+  .sf-hero { flex-direction: column; align-items: flex-start; padding: 1.2rem; gap: .9rem; border-radius: 1.3rem; }
+  .sf-hero-art, .sf-hero-icon { width: 4rem; height: 4rem; }
+  .sf-hero-icon svg { width: 32px; height: 32px; }
+  .sf-steps li { align-items: flex-start; flex-wrap: wrap; }
+  .sf-step-link { margin-inline-start: 2.85rem; }
+  .sf-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+@keyframes sf-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sf-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tone) 45%, transparent); } 50% { box-shadow: 0 0 0 12px transparent; } }
+@keyframes sf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sf-hero, .sf-tile, .sf-steps li, .sf-rays, .sf-hero-icon { animation: none !important; } }

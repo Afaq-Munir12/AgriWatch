@@ -181,47 +181,24 @@ export default function Home() {
     return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
   }, []);
 
-  // nav links: glide so the section's text panel sits in the middle of the screen
-  // (a plain #link puts the section's top under the fixed bar and cuts the panel)
-  const goTo = useCallback((e, id) => {
-    const sec = document.getElementById(id);
-    if (!sec) return;
-    e?.preventDefault();
-    const panel = sec.querySelector(".h3d-panel, .h3d-day-panel, .h3d-end, .h3d-col") || sec;
-    const nav = document.querySelector(".h3d-nav")?.getBoundingClientRect().height || 72;
-    const r = panel.getBoundingClientRect();
-    const free = window.innerHeight - nav;
-    const offset = r.height < free - 24 ? nav + (free - r.height) / 2 : nav + 12;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - offset), behavior: reduce ? "auto" : "smooth" });
-    history.replaceState(null, "", id === "top" ? window.location.pathname : `#${id}`);
-  }, []);
-  // opening the page with #forecast etc. lands centred too
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id || !NAV.some(([n]) => n === id)) return undefined;
-    const t = setTimeout(() => goTo(null, id), 350);
-    return () => clearTimeout(t);
-  }, [goTo]);
-
   const warnCount = live ? live.groups[2] + live.groups[3] : 0;
   const legend = [c("low"), c("watch"), c("warn"), c("high")];
 
   return (
     <div dir={ur ? "rtl" : undefined} className={`h3d-page ${ur ? "i18n-ur" : ""}`}>
-      <Home3D onData={onData} rtl={ur} />
+      <Home3D onData={onData} />
       <div className="h3d-vignette" aria-hidden="true" />
       <div ref={progressRef} className="hm-progress" />
 
       {/* Nav */}
       <nav className={`h3d-nav ${scrolled ? "is-scrolled" : ""}`} aria-label="Main">
-        <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); history.replaceState(null, "", window.location.pathname); }} className="h3d-brand" aria-label="AgriWatch Pakistan, back to top">
+        <a href="#top" className="h3d-brand" aria-label="AgriWatch Pakistan, back to top">
           <span className="h3d-brand-logo"><img src={logo} alt="" /></span>
           <span className="h3d-brand-text"><b>AgriWatch</b><small>Pakistan</small></span>
         </a>
         <div className="h3d-links" role="list">
           {NAV.map(([id, label]) => (
-            <a key={id} role="listitem" href={`#${id}`} onClick={(e) => goTo(e, id)} className={activeSec === id ? "is-active" : ""}>{c(label)}</a>
+            <a key={id} role="listitem" href={`#${id}`} className={activeSec === id ? "is-active" : ""}>{c(label)}</a>
           ))}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
@@ -254,7 +231,7 @@ export default function Home() {
             {live && <span><b>{c("live")}</b> · <span dir="ltr">{monthLabel(live.month)}</span> {ur ? "پیشگوئی" : "forecast"} · <b dir="ltr">{warnCount}</b> {c("warnDistricts")}</span>}
           </div>
         </div>
-        <a href="#space" onClick={(e) => goTo(e, "space")} className="h3d-scroll" aria-label={c("scroll")}><span>{c("scroll")}</span><ChevronDown size={18} /></a>
+        <a href="#space" className="h3d-scroll" aria-label={c("scroll")}><span>{c("scroll")}</span><ChevronDown size={18} /></a>
       </header>
 
       {/* Data sources marquee */}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { chanceWords, say } from "./plain/plainForecast";
 import {
   AlertTriangle, CalendarPlus, CheckCircle2, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSun,
   Droplets, Factory, Info, Leaf, PiggyBank, Satellite, Snowflake, Sprout, Sun, ThermometerSun, Waves,
@@ -274,18 +275,18 @@ export default function IrrigationPlanView({ plan, planNoRain, ml, lang, cur, pl
         <div className="iw-card-title"><Satellite size={18} aria-hidden="true" />{t("models")}</div>
         <div className="iw-signals">
           <Signal Icon={CloudDrizzle} tone={ml?.droughtWarning ? "amber" : "green"}
-            title={ur ? "اگلے مہینے کی بارش (V3)" : "Next month's rain (V3)"}
+            title={ur ? "اگلے مہینے کی بارش" : "Next month's rain"}
             value={ml == null ? "…" : ml.droughtWarning ? (ur ? "خشک سالی کا امکان" : "Drought likely") : (ur ? "معمول کے قریب" : "No drought warning")}
-            note={ml?.pDrought != null ? `${fmt(ml.pDrought * 100)}%` : ""}
+            note={ml?.pDrought != null ? say(chanceWords(ml.pDrought), ur ? "ur" : "en") : ""}
             effect={ml?.droughtWarning ? (ur ? "7 دن بعد بارش نہیں گنی" : "Rain after day 7 not counted") : (ur ? "7 دن بعد بارش آدھی گنی" : "Rain after day 7 counted at half")} />
           <Signal Icon={Droplets} tone={["moderate", "severe", "extreme"].includes(ml?.observed) ? "amber" : "green"}
             title={ur ? "ابھی خشک سالی (سیٹلائٹ بارش)" : "Drought now (satellite rain)"}
             value={ml == null ? "…" : ml.observed ? lvl(ml.observed, ur) : (ur ? "دستیاب نہیں" : "Not available")}
             effect={["moderate", "severe", "extreme"].includes(ml?.observed) ? (ur ? "پانی تھوڑا پہلے" : "Water a little earlier") : (ur ? "کوئی تبدیلی نہیں" : "No change")} />
           <Signal Icon={Sprout} tone={ml?.stressRisk === "high" ? "red" : ml?.stressRisk === "medium" ? "amber" : "green"}
-            title={ur ? "فصل پر دباؤ (V4A-RT)" : "Crop stress (V4A-RT)"}
+            title={ur ? "فصل پر دباؤ کا خطرہ" : "Risk of crop stress"}
             value={ml == null ? "…" : ml.stressRisk ? lvl(ml.stressRisk, ur) : (ur ? "دستیاب نہیں" : "Not available")}
-            note={ml?.pStress != null ? `${fmt(ml.pStress * 100)}%` : ""}
+            note={ml?.pStress != null ? say(chanceWords(ml.pStress), ur ? "ur" : "en") : ""}
             effect={ml?.stressRisk === "high" ? (ur ? "پانی پہلے — اپنا کھیت بھی دیکھیں" : "Water earlier — check your field too") : (ur ? "کوئی تبدیلی نہیں" : "No change")} />
         </div>
       </section>

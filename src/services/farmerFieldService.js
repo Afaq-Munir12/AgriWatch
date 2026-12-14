@@ -20,8 +20,6 @@ export async function getMyFields(userId) {
     throw error;
   }
 
-  console.log("REAL FARMER FIELDS:", data);
-
   return data || [];
 }
 
@@ -68,23 +66,34 @@ export async function createFarmerFields(userId, fields) {
         field.area_acres ??
         0
       ),
+
+      ...((field.waterSource || field.water_source)
+        ? { water_source: field.waterSource || field.water_source }
+        : {}),
     }));
 
   if (rows.length === 0) {
     return [];
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("farmer_fields")
     .insert(rows)
     .select();
+
+  // Before AGRIWATCH_FARMER_VERIFICATION.sql is run there is no
+  // water_source column; save the fields without it rather than fail.
+  if (error && /water_source/i.test(`${error.message} ${error.details || ""}`)) {
+    ({ data, error } = await supabase
+      .from("farmer_fields")
+      .insert(rows.map(({ water_source: _w, ...rest }) => rest))
+      .select());
+  }
 
   if (error) {
     console.error("CREATE FARMER FIELDS ERROR:", error);
     throw error;
   }
-
-  console.log("CREATED FARMER FIELDS:", data);
 
   return data || [];
 }

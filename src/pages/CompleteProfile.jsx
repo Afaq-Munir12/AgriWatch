@@ -8,10 +8,8 @@ import {
   FileCheck2,
   KeyRound,
   Loader2,
-  Plus,
   ShieldCheck,
   Sprout,
-  Trash2,
   UploadCloud,
   Users2,
   X,
@@ -24,13 +22,16 @@ import { getDistricts } from "../services/droughtService";
 import { getBuiltInDistricts, getModeledDistricts } from "../services/locationService";
 import LocationPicker, { DistrictCombo } from "../components/LocationPicker";
 import { createFarmerFields } from "../services/farmerFieldService";
+import FarmDetailsFields, { EMPTY_FARM, farmDetailsError, farmFieldsForSave, totalAcres } from "../components/FarmDetailsFields";
+import { FarmerVerificationForm } from "../components/FarmerVerificationForm";
+import { EMPTY_DRAFT, insertSignupRequest, submitVerification, verificationDraftError } from "../services/farmerVerificationService";
+import { useLanguage } from "../i18n/LanguageContext";
+import { useToast } from "../components/ToastContext";
 import { addRipple } from "../utils/ripple";
 import {
   normalizePakistanLocalPhone,
   pakistanPhoneError,
   personNameError,
-  positiveDecimal,
-  sanitizeFieldName,
   sanitizeLettersText,
   sanitizePersonName,
   toPakistanE164,
@@ -38,12 +39,6 @@ import {
 import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
 import { supabase } from "../supabase/config";
 import { clearLoginAttempt, grantPortalAccess } from "../utils/authAccess";
-
-const roleOptions = [
-  { key: "farmer", label: "Farmer", icon: Sprout },
-  { key: "public", label: "General Public", icon: Users2 },
-  { key: "pdma", label: "NDMA Officer", icon: ShieldCheck },
-];
 
 const DOCS_BUCKET = "verification-documents";
 
@@ -71,7 +66,13 @@ export default function CompleteProfile() {
   const [forecastLocId, setForecastLocId] = useState("");
   const [districts, setDistricts] = useState([]);
   const [districtsLoading, setDistrictsLoading] = useState(true);
-  const [fields, setFields] = useState([{ fieldName: "Field 1", crop: "", areaAcres: "" }]);
+  const [farm, setFarm] = useState(EMPTY_FARM);
+  const [verifyNow, setVerifyNow] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const { lang } = useLanguage();
+  const { showToast } = useToast();
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
   const [designation, setDesignation] = useState("");
   const [files, setFiles] = useState([]);
   const [needsBackupPassword] = useState(() => localStorage.getItem("agriwatch_require_backup_password") === "1");
@@ -116,21 +117,6 @@ export default function CompleteProfile() {
     };
   }, []);
 
-  function updateField(index, key, value) {
-    setFields((prev) => prev.map((field, i) => (i === index ? { ...field, [key]: value } : field)));
-  }
-
-  function addField() {
-    setFields((prev) => [
-      ...prev,
-      { fieldName: `Field ${prev.length + 1}`, crop: "", areaAcres: "" },
-    ]);
-  }
-
-  function removeField(index) {
-    setFields((prev) => prev.filter((_, i) => i !== index));
-  }
-
   function addFiles(e) {
     const chosen = Array.from(e.target.files || []);
     setFiles((prev) => [...prev, ...chosen]);
@@ -153,14 +139,12 @@ export default function CompleteProfile() {
 
     if (role === "farmer") {
       if (!tehsil.trim()) return setError("Please choose or type your tehsil.");
-      const invalidField = fields.some(
-        (field) =>
-          !field.fieldName.trim() ||
-          !field.crop.trim() ||
-          !field.areaAcres ||
-          Number(field.areaAcres) <= 0
-      );
-      if (invalidField) return setError("Complete the field name, crop and acreage for every field.");
+      const farmErr = farmDetailsError(farm, ur);
+      if (farmErr) return setError(farmErr);
+      if (verifyNow) {
+        const vErr = verificationDraftError(draft, ur);
+        if (vErr) return setError(vErr);
+      }
     }
 
     if (role === "pdma" && !designation.trim()) {
@@ -173,8 +157,8 @@ export default function CompleteProfile() {
       return setError("Create a backup password with more than 8 characters, including a letter and a number, and make sure both passwords match.");
     }
 
-    if (role !== "public" && files.length === 0) {
-      return setError("Attach at least one verification document before submitting.");
+    if (role === "pdma" && files.length === 0) {
+      return setError("Attach your NDMA / PDMA ID card or appointment letter.");
     }
 
     setBusy(true);
@@ -198,9 +182,9 @@ export default function CompleteProfile() {
       }
 
       const uploaded = [];
-      // Verification uploads are required only for Farmer and NDMA. Public
-      // must not need access to the private verification-documents bucket.
-      for (const file of role === "public" ? [] : files) {
+      // Officer documents only. Farmer documents go through the optional
+      // verification step below, Public never uploads anything.
+      for (const file of role === "pdma" ? files : []) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = `${user.id}/${Date.now()}_${safeName}`;
         const { error: uploadErr } = await supabase.storage.from(DOCS_BUCKET).upload(path, file);
@@ -208,7 +192,8 @@ export default function CompleteProfile() {
         uploaded.push({ name: file.name, path });
       }
 
-      const roleStatus = role === "public" ? "approved" : "pending";
+      // Only officers wait for approval; farmer verification is optional.
+      const roleStatus = role === "pdma" ? "pending" : "approved";
 
       const payload = {
         user_id: user.id,
@@ -219,36 +204,45 @@ export default function CompleteProfile() {
         district,
         tehsil: role === "pdma" ? null : tehsil.trim() || null,
         city: role === "pdma" ? null : city.trim() || null,
-        crop: role === "farmer" ? fields[0]?.crop || null : null,
-        farm_size:
-          role === "farmer"
-            ? `${fields.reduce((sum, field) => sum + Number(field.areaAcres || 0), 0)} acres`
-            : null,
+        crop: role === "farmer" ? farm.fields[0]?.crop || null : null,
+        farm_size: role === "farmer" ? `${totalAcres(farm)} acres` : null,
         designation: role === "pdma" ? designation.trim() : null,
         documents: uploaded,
         status: roleStatus,
+        ...(role === "farmer" ? { village: farm.village.trim() || city?.trim() || null, farming_status: farm.farmingStatus } : {}),
       };
-      let { error: insertErr } = await supabase.from("website_signup_requests").insert(payload);
-      if (insertErr && /city/i.test(`${insertErr.message} ${insertErr.details || ""}`)) {
-        const { city: _city, ...withoutCity } = payload;
-        ({ error: insertErr } = await supabase.from("website_signup_requests").insert(withoutCity));
-      }
-      if (insertErr) throw insertErr;
+      const saved = await insertSignupRequest(payload);
 
       // The exact forecast area goes on the account too, so the portal opens on it.
       try {
         await supabase.auth.updateUser({ data: { district: district || null, tehsil: tehsil.trim() || null, city: city.trim() || null, province: province || null, forecast_loc_id: role === "pdma" ? null : forecastLocId || null } });
       } catch { /* convenience copy; never block sign-up on it */ }
 
-      if (role === "farmer") await createFarmerFields(user.id, fields);
+      let verifyFailed = "";
+      if (role === "farmer") {
+        await createFarmerFields(user.id, farmFieldsForSave(farm));
+        if (verifyNow && saved.status === "approved") {
+          try {
+            await submitVerification(user.id, draft, ur);
+            showToast(L("Documents sent for checking.", "کاغذات جانچ کے لیے بھیج دیے گئے۔"), "success");
+          } catch (err) {
+            verifyFailed = err?.message || "";
+          }
+        }
+      }
 
       localStorage.removeItem("pendingSignupRole");
       localStorage.removeItem("agriwatch_require_backup_password");
       clearLoginAttempt();
 
-      if (role === "public") {
-        grantPortalAccess(user.id, "public");
-        navigate(routeForRole(role), { replace: true });
+      if (role === "public" || (role === "farmer" && saved.status === "approved")) {
+        grantPortalAccess(user.id, role);
+        if (verifyFailed) {
+          showToast(`${L("Account created, but documents were not sent:", "اکاؤنٹ بن گیا، مگر کاغذات نہیں گئے:")} ${verifyFailed}`, "error", 7000);
+          navigate("/farmer/settings", { replace: true });
+        } else {
+          navigate(routeForRole(role), { replace: true });
+        }
       } else {
         await signOut();
         navigate("/login", { replace: true });
@@ -271,7 +265,9 @@ export default function CompleteProfile() {
 
   const brandSteps = role === "public"
     ? ["Signed in with Google", "Add your name, area and contact number", "Immediate access — no documents or approval"]
-    : ["Signed in with Google", role === "farmer" ? "Add your area, fields and documents" : "Add your office, district and documents", "Approval by the AgriWatch team, then full access"];
+    : role === "farmer"
+      ? ["Signed in with Google", "Add your area and your fields", "Start at once — verification is optional"]
+      : ["Signed in with Google", "Add your office, district and documents", "Approval by the AgriWatch team, then full access"];
 
   return (
     <div className="awa-auth">
@@ -298,25 +294,36 @@ export default function CompleteProfile() {
               <div className="signup-progress !mb-5">
                 <div className="signup-progress-item is-complete"><div className="signup-step-badge"><CheckCircle2 size={15} /></div><span>Google</span></div>
                 <div className="signup-progress-item is-active"><div className="signup-step-badge">2</div><span>Profile</span></div>
-                {role !== "public" && <div className="signup-progress-item"><div className="signup-step-badge">3</div><span>Approval</span></div>}
+                {role === "pdma" && <div className="signup-progress-item"><div className="signup-step-badge">3</div><span>Approval</span></div>}
               </div>
 
-              <Field label="I am a">
-                <div className="awa-roles !mb-0">
-                  {roleOptions.map(({ key, label, icon: Icon }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setRole(key)}
-                      onMouseDown={addRipple}
-                      className={`role-choice ${role === key ? "role-choice-active" : ""}`}
-                    >
-                      <Icon size={17} />
-                      <span>{label}</span>
-                    </button>
-                  ))}
+              {role === "pdma" ? (
+                <div className="vf-optin">
+                  <div className="vf-optin-head">
+                    <ShieldCheck size={18} className="text-primary shrink-0" />
+                    <div>
+                      <strong className="text-sm">{L("NDMA / PDMA officer registration", "NDMA / PDMA افسر رجسٹریشن")}</strong>
+                      <p>{L("Officer accounts are checked and approved by the AgriWatch team before they open.", "افسر اکاؤنٹ AgriWatch ٹیم کی منظوری کے بعد کھلتے ہیں۔")}</p>
+                    </div>
+                  </div>
+                  <p className="vf-officer-link"><button type="button" onClick={() => setRole("farmer")}>{L("← I'm not an officer", "← میں افسر نہیں ہوں")}</button></p>
                 </div>
-              </Field>
+              ) : (
+                <div>
+                  <p className="auth-label mb-2">{L("Do you grow crops or work on a farm?", "کیا آپ فصل اگاتے ہیں یا کھیت پر کام کرتے ہیں؟")}</p>
+                  <div className="vf-who mb-2">
+                    <button type="button" aria-pressed={role === "farmer"} onMouseDown={addRipple} onClick={() => setRole("farmer")} className={role === "farmer" ? "is-on" : ""}>
+                      <strong><Sprout size={16} /> {L("Yes, I farm", "جی ہاں، میں کسان ہوں")}</strong>
+                      <span>{L("My own land, family land, rented land or batai", "اپنی، خاندانی، ٹھیکے کی یا بٹائی کی زمین")}</span>
+                    </button>
+                    <button type="button" aria-pressed={role === "public"} onMouseDown={addRipple} onClick={() => setRole("public")} className={role === "public" ? "is-on" : ""}>
+                      <strong><Users2 size={16} /> {L("No, drought info for my area", "نہیں، اپنے علاقے کی خشک سالی کی معلومات")}</strong>
+                      <span>{L("Residents, students, NGOs, shopkeepers, media", "رہائشی، طلبہ، این جی او، دکاندار، میڈیا")}</span>
+                    </button>
+                  </div>
+                  <p className="vf-officer-link">{L("Government officer?", "سرکاری افسر؟")} <button type="button" onClick={() => setRole("pdma")}>{L("Register as NDMA / PDMA officer", "NDMA / PDMA افسر کے طور پر رجسٹر کریں")}</button></p>
+                </div>
+              )}
 
               <Field label="Full name" hint="Letters only">
                 <input
@@ -366,35 +373,16 @@ export default function CompleteProfile() {
 
               {role === "farmer" && (
                 <>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="auth-label">Your cultivated fields</p>
-                        <p className="text-[11px] text-ink/40 mt-0.5">You can register more than one crop field.</p>
-                      </div>
-                      <button type="button" onClick={addField} className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                        <Plus size={13} /> Add field
-                      </button>
-                    </div>
-
-                    {fields.map((field, index) => (
-                      <div key={index} className="profile-field-card">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-semibold">Field {index + 1}</p>
-                          {fields.length > 1 && (
-                            <button type="button" onClick={() => removeField(index)} className="text-danger flex items-center gap-1 text-xs">
-                              <Trash2 size={13} /> Remove
-                            </button>
-                          )}
-                        </div>
-                        <input required value={field.fieldName} onChange={(e) => updateField(index, "fieldName", sanitizeFieldName(e.target.value))} placeholder="Field name" className="form-input" />
-                        <input required value={field.crop} onChange={(e) => updateField(index, "crop", sanitizeLettersText(e.target.value))} placeholder="Crop, e.g. Cotton" className="form-input" />
-                        <div className="flex items-center gap-2">
-                          <input required inputMode="decimal" value={field.areaAcres} onChange={(e) => updateField(index, "areaAcres", positiveDecimal(e.target.value))} placeholder="Area" className="form-input" />
-                          <span className="text-xs text-ink/50 shrink-0">acres</span>
-                        </div>
-                      </div>
-                    ))}
+                  <FarmDetailsFields value={farm} onChange={(v) => { setFarm(v); setError(""); }} lang={lang} />
+                  <div className="vf-optin">
+                    <label className="vf-tick">
+                      <input type="checkbox" checked={verifyNow} onChange={(e) => { setVerifyNow(e.target.checked); setError(""); }} />
+                      <span>
+                        <strong>{L("Verify me now", "ابھی تصدیق کروائیں")}</strong> <span className="vf-opt">{L("(optional)", "(اختیاری)")}</span><br />
+                        <span className="vf-hint">{L("You get full access either way. A verified badge makes your reports count as official farm data. You can also do this later from Settings.", "دونوں صورتوں میں مکمل رسائی ملتی ہے۔ تصدیق شدہ بیج سے آپ کی رپورٹس سرکاری زرعی ڈیٹا میں شمار ہوتی ہیں۔ یہ بعد میں سیٹنگز سے بھی ہو سکتا ہے۔")}</span>
+                      </span>
+                    </label>
+                    {verifyNow && <FarmerVerificationForm value={draft} onChange={(v) => { setDraft(v); setError(""); }} lang={lang} />}
                   </div>
                 </>
               )}
@@ -450,8 +438,8 @@ export default function CompleteProfile() {
               </div>
               )}
 
-              {role !== "public" && (
-              <Field label={role === "pdma" ? "NDMA ID card / appointment letter" : "CNIC / proof of land ownership"} hint="Image or PDF">
+              {role === "pdma" && (
+              <Field label="NDMA ID card / appointment letter" hint="Image or PDF">
                 <label className="signup-upload-zone">
                   <UploadCloud size={19} className="text-primary" />
                   <div className="flex-1">
@@ -488,7 +476,7 @@ export default function CompleteProfile() {
                 className="btn-animated auth-primary-btn"
               >
                 {busy && <Loader2 size={15} className="animate-spin" />}
-                {role === "public" ? "Create Public Account" : "Submit for verification"}
+                {role === "public" ? "Create Public Account" : role === "farmer" ? L("Create farmer account", "کسان اکاؤنٹ بنائیں") : "Submit for approval"}
               </button>
           </form>
         </div>

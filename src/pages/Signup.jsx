@@ -7,18 +7,13 @@ import {
   Eye,
   EyeOff,
   Clock,
-  FileCheck2,
   Loader2,
   Mail,
   MapPin,
-  Plus,
   ShieldCheck,
   Sprout,
   Smartphone,
-  Trash2,
-  UploadCloud,
   Users2,
-  X,
 } from "lucide-react";
 import logo from "../assets/logo.jpeg";
 import AuthBrandPanel from "../components/AuthBrandPanel";
@@ -31,6 +26,9 @@ import { getDistricts } from "../services/droughtService";
 import { getBuiltInDistricts, getModeledDistricts } from "../services/locationService";
 import LocationPicker, { DistrictCombo } from "../components/LocationPicker";
 import { createFarmerFields } from "../services/farmerFieldService";
+import FarmDetailsFields, { EMPTY_FARM, farmDetailsError, farmFieldsForSave, totalAcres } from "../components/FarmDetailsFields";
+import { FarmerVerificationForm } from "../components/FarmerVerificationForm";
+import { EMPTY_DRAFT, insertSignupRequest, submitVerification, verificationDraftError } from "../services/farmerVerificationService";
 import { addRipple } from "../utils/ripple";
 import { supabase } from "../supabase/config";
 import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
@@ -46,22 +44,7 @@ import {
   toPakistanE164,
 } from "../utils/formValidation";
 
-const roles = [
-  { key: "farmer", labelKey: "roleFarmerLabel", icon: Sprout, dest: "/farmer" },
-  { key: "public", labelKey: "rolePublicLabel", icon: Users2, dest: "/public" },
-  { key: "admin", labelKey: "roleAdminLabel", icon: ShieldCheck, dest: "/pdma" },
-];
-
-const crops = [
-  { value: "wheat", labelKey: "cropWheat" },
-  { value: "cotton", labelKey: "cropCotton" },
-  { value: "sugarcane", labelKey: "cropSugarcane" },
-  { value: "rice", labelKey: "cropRice" },
-  { value: "other", labelKey: "cropOther" },
-];
-
 const GOOGLE_SIGNUP_REDIRECT = typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined;
-const DOCS_BUCKET = "verification-documents";
 
 
 function localizedNameError(message, t) {
@@ -91,15 +74,13 @@ export default function Signup() {
   const [error, setError] = useState("");
   const [userId, setUserId] = useState(null);
   const [districts, setDistricts] = useState([]);
-  const [farmerDocuments, setFarmerDocuments] = useState([]);
-
-  const [farmerForm, setFarmerForm] = useState({
-    district: "",
-    tehsil: "",
-    city: "",
-    province: "",
-    fields: [{ fieldName: "", crop: "", areaAcres: "" }],
-  });
+  const [farmerForm, setFarmerForm] = useState({ district: "", tehsil: "", city: "", province: "" });
+  const [farm, setFarm] = useState(EMPTY_FARM);
+  const [verifyNow, setVerifyNow] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [farmerResult, setFarmerResult] = useState(null);
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
   const [publicForm, setPublicForm] = useState({ district: "", tehsil: "", city: "", province: "", language: lang });
   const [districtsLoading, setDistrictsLoading] = useState(true);
   const [adminForm, setAdminForm] = useState({ designation: "", district: "" });
@@ -156,54 +137,6 @@ export default function Signup() {
     setUserId(user.id);
     setStep("details");
   }, [authLoading, user]);
-
-  function updateFarmerField(index, key, value) {
-    setFarmerForm((prev) => ({
-      ...prev,
-      fields: prev.fields.map((field, i) => (i === index ? { ...field, [key]: value } : field)),
-    }));
-  }
-
-  function addFarmerField() {
-    setFarmerForm((prev) => ({
-      ...prev,
-      fields: [...prev.fields, { fieldName: "", crop: "", areaAcres: "" }],
-    }));
-  }
-
-  function removeFarmerField(index) {
-    setFarmerForm((prev) => ({ ...prev, fields: prev.fields.filter((_, i) => i !== index) }));
-  }
-
-  function addFarmerDocuments(event) {
-    const chosen = Array.from(event.target.files || []);
-    const allowed = chosen.filter((file) => file.size <= 5 * 1024 * 1024);
-    if (allowed.length !== chosen.length) {
-      setError(t("farmerDocumentTooLarge"));
-    } else {
-      setError("");
-    }
-    setFarmerDocuments((prev) => [...prev, ...allowed].slice(0, 5));
-    event.target.value = "";
-  }
-
-  function removeFarmerDocument(index) {
-    setFarmerDocuments((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  async function uploadFarmerDocuments() {
-    const uploaded = [];
-    for (const file of farmerDocuments) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
-      const { error: uploadError } = await supabase.storage
-        .from(DOCS_BUCKET)
-        .upload(path, file);
-      if (uploadError) throw uploadError;
-      uploaded.push({ name: file.name, path });
-    }
-    return uploaded;
-  }
 
   async function handleCredentialSignup(e) {
     e.preventDefault();
@@ -289,9 +222,12 @@ export default function Signup() {
     if (role === "farmer") {
       if (!farmerForm.district) return t("errSelectDistrict");
       if (!farmerForm.tehsil.trim()) return t("errEnterTehsil");
-      const invalidField = farmerForm.fields.find((field) => !field.fieldName.trim() || !field.crop || Number(field.areaAcres) <= 0);
-      if (invalidField) return t("errCompleteFields");
-      if (farmerDocuments.length === 0) return t("errFarmerVerificationDocument");
+      const farmErr = farmDetailsError(farm, ur);
+      if (farmErr) return farmErr;
+      if (verifyNow) {
+        const vErr = verificationDraftError(draft, ur);
+        if (vErr) return vErr;
+      }
     }
     if (role === "public") {
       if (!publicForm.district) return t("errSelectDistrict");
@@ -321,9 +257,10 @@ export default function Signup() {
       if (role === "public" && publicForm.language !== lang) setLang(publicForm.language);
 
       const dbRole = role === "admin" ? "pdma" : role;
-      const status = role === "public" ? "approved" : "pending";
+      // Farmers and Public get access at once; only NDMA/PDMA officers wait
+      // for approval. Farmer verification is a separate, optional badge.
+      const status = role === "pdma" || role === "admin" ? "pending" : "approved";
       const district = role === "farmer" ? farmerForm.district : role === "public" ? publicForm.district : adminForm.district;
-      const totalAcres = farmerForm.fields.reduce((sum, field) => sum + Number(field.areaAcres || 0), 0);
 
       const { data: existingRole, error: existingRoleError } = await supabase
         .from("website_signup_requests")
@@ -335,8 +272,6 @@ export default function Signup() {
       if (existingRole) {
         throw new Error(t("errAlreadyRegistered"));
       }
-
-      const uploadedDocuments = role === "farmer" ? await uploadFarmerDocuments() : [];
 
       const payload = {
         user_id: userId,
@@ -351,21 +286,15 @@ export default function Signup() {
         district,
         tehsil: role === "farmer" ? farmerForm.tehsil.trim() : role === "public" ? (publicForm.tehsil.trim() || null) : null,
         city: role === "farmer" ? (farmerForm.city.trim() || null) : role === "public" ? (publicForm.city.trim() || null) : null,
-        crop: role === "farmer" ? farmerForm.fields[0]?.crop || null : null,
-        farm_size: role === "farmer" ? `${totalAcres} acres` : null,
+        crop: role === "farmer" ? farm.fields[0]?.crop || null : null,
+        farm_size: role === "farmer" ? `${totalAcres(farm)} acres` : null,
         designation: role === "admin" ? adminForm.designation.trim() : null,
-        documents: uploadedDocuments,
+        documents: [],
         status,
+        ...(role === "farmer" ? { village: farm.village.trim() || farmerForm.city?.trim() || null, farming_status: farm.farmingStatus } : {}),
       };
 
-      let { error: insertError } = await supabase.from("website_signup_requests").insert(payload);
-      // If the optional `city` column has not been added to the database yet,
-      // save the request without it (city is still kept in the user's metadata below).
-      if (insertError && /city/i.test(`${insertError.message} ${insertError.details || ""}`)) {
-        const { city: _city, ...withoutCity } = payload;
-        ({ error: insertError } = await supabase.from("website_signup_requests").insert(withoutCity));
-      }
-      if (insertError) throw insertError;
+      const saved = await insertSignupRequest(payload);
 
       // Keep the full location on the account too (no database change needed).
       const loc = role === "farmer" ? farmerForm : role === "public" ? publicForm : { district: adminForm.district };
@@ -373,7 +302,20 @@ export default function Signup() {
         await supabase.auth.updateUser({ data: { district: loc.district || null, tehsil: loc.tehsil?.trim() || null, city: loc.city?.trim() || null, province: loc.province || null, forecast_loc_id: loc.loc_id || null } });
       } catch { /* metadata is a convenience copy; never block sign-up on it */ }
 
-      if (role === "farmer") await createFarmerFields(userId, farmerForm.fields);
+      let verification = "skipped";
+      let verificationError = "";
+      if (role === "farmer") {
+        await createFarmerFields(userId, farmFieldsForSave(farm));
+        if (verifyNow && saved.status === "approved") {
+          try {
+            await submitVerification(userId, draft, ur);
+            verification = "sent";
+          } catch (err) {
+            verification = "failed";
+            verificationError = err?.message || "";
+          }
+        }
+      }
 
       localStorage.removeItem("pendingSignupRole");
       localStorage.removeItem("pendingCredentialSignup");
@@ -381,6 +323,10 @@ export default function Signup() {
       if (role === "public") {
         grantPortalAccess(userId, "public");
         navigate("/public", { replace: true });
+      } else if (role === "farmer" && saved.status === "approved") {
+        grantPortalAccess(userId, "farmer");
+        setFarmerResult({ verification, verificationError });
+        setStep("farmerReady");
       } else {
         setStep("pending");
       }
@@ -393,7 +339,9 @@ export default function Signup() {
 
   const brandSteps = role === "public"
     ? ["Sign in with email or Google", "Add your name, district and contact number", "Immediate access — no documents or approval"]
-    : ["Create your account with email or a verified phone number", role === "farmer" ? "Add your district, tehsil and farm details" : "Add your office and district details", "Approval by the AgriWatch team, then full access"];
+    : role === "farmer"
+      ? ["Create your account with email or a verified phone number", "Add your area and your fields", "Start at once — verification is optional"]
+      : ["Create your account with email or a verified phone number", "Add your office and district details", "Approval by the AgriWatch team, then full access"];
 
   return (
     <div className={`awa-auth ${lang === "ur" ? "i18n-ur" : ""}`}>
@@ -409,9 +357,9 @@ export default function Signup() {
           <header className="awa-card-head">
             <p className="awa-eyebrow">{t("signupSecureRegistration")}</p>
             <h1>
-              {step === "account" ? t("signupHeadingCredentials") : step === "details" ? t("signupHeadingDetails") : step === "emailVerify" ? t("emailVerifyTitle") : step === "phoneBridge" ? t("phoneBridgeTitle") : t("signupHeadingPending")}
+              {step === "account" ? t("signupHeadingCredentials") : step === "details" ? t("signupHeadingDetails") : step === "emailVerify" ? t("emailVerifyTitle") : step === "phoneBridge" ? t("phoneBridgeTitle") : step === "farmerReady" ? L("Your farmer account is ready", "آپ کا کسان اکاؤنٹ تیار ہے") : t("signupHeadingPending")}
             </h1>
-            {step !== "pending" && <p>{t("signupSubheading")}</p>}
+            {step !== "pending" && step !== "farmerReady" && <p>{t("signupSubheading")}</p>}
           </header>
               <div>
 
@@ -419,18 +367,33 @@ export default function Signup() {
 
               {step === "account" && (
                 <>
-                  <p className="auth-label mb-2">{t("loginIAmA")}</p>
-                  <div className="awa-roles">
-                    {roles.map(({ key, labelKey, icon: Icon }) => (
-                      <button key={key} type="button" onClick={() => {
-                        setRole(key);
-                        if (key === "public") setMethod("email"); // No Firebase OTP for Public registrations.
-                        setError("");
-                      }} onMouseDown={addRipple} className={`role-choice ${role === key ? "role-choice-active" : ""}`}>
-                        <Icon size={17} /> <span>{t(labelKey)}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {role === "admin" ? (
+                    <div className="vf-optin mb-4">
+                      <div className="vf-optin-head">
+                        <ShieldCheck size={18} className="text-primary shrink-0" />
+                        <div>
+                          <strong className="text-sm">{L("NDMA / PDMA officer registration", "NDMA / PDMA افسر رجسٹریشن")}</strong>
+                          <p>{L("Officer accounts are checked and approved by the AgriWatch team before they open.", "افسر اکاؤنٹ AgriWatch ٹیم کی منظوری کے بعد کھلتے ہیں۔")}</p>
+                        </div>
+                      </div>
+                      <p className="vf-officer-link"><button type="button" onClick={() => { setRole("farmer"); setError(""); }}>{L("← I'm not an officer", "← میں افسر نہیں ہوں")}</button></p>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="auth-label mb-2">{L("Do you grow crops or work on a farm?", "کیا آپ فصل اگاتے ہیں یا کھیت پر کام کرتے ہیں؟")}</p>
+                      <div className="vf-who mb-2">
+                        <button type="button" aria-pressed={role === "farmer"} onMouseDown={addRipple} onClick={() => { setRole("farmer"); setError(""); }} className={role === "farmer" ? "is-on" : ""}>
+                          <strong><Sprout size={16} /> {L("Yes, I farm", "جی ہاں، میں کسان ہوں")}</strong>
+                          <span>{L("My own land, family land, rented land or batai", "اپنی، خاندانی، ٹھیکے کی یا بٹائی کی زمین")}</span>
+                        </button>
+                        <button type="button" aria-pressed={role === "public"} onMouseDown={addRipple} onClick={() => { setRole("public"); setMethod("email"); setError(""); }} className={role === "public" ? "is-on" : ""}>
+                          <strong><Users2 size={16} /> {L("No, drought info for my area", "نہیں، اپنے علاقے کی خشک سالی کی معلومات")}</strong>
+                          <span>{L("Residents, students, NGOs, shopkeepers, media", "رہائشی، طلبہ، این جی او، دکاندار، میڈیا")}</span>
+                        </button>
+                      </div>
+                      <p className="vf-officer-link mb-4">{L("Government officer?", "سرکاری افسر؟")} <button type="button" onClick={() => { setRole("admin"); setError(""); }}>{L("Register as NDMA / PDMA officer", "NDMA / PDMA افسر کے طور پر رجسٹر کریں")}</button></p>
+                    </>
+                  )}
 
                   <div className="auth-method-switch mb-4">
                     <button type="button" onClick={() => { setMethod("email"); setError(""); }} className={method === "email" ? "is-active" : ""}><Mail size={15} /> {t("signupWithEmail")}</button>
@@ -541,58 +504,18 @@ export default function Signup() {
                         value={{ district: farmerForm.district, tehsil: farmerForm.tehsil, city: farmerForm.city, province: farmerForm.province, loc_id: farmerForm.loc_id || "" }}
                         onChange={(loc) => { setFarmerForm((f) => ({ ...f, ...loc })); setError(""); }}
                       />
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div><p className="auth-label">{t("yourFields")}</p><p className="text-[11px] text-ink/40 mt-0.5">{t("fieldsHelp")}</p></div>
-                          <button type="button" onClick={addFarmerField} className="text-xs text-primary font-semibold flex items-center gap-1"><Plus size={13} /> {t("addField")}</button>
-                        </div>
-                        {farmerForm.fields.map((field, index) => (
-                          <div key={index} className="profile-field-card">
-                            <div className="flex justify-between items-center"><span className="text-sm font-semibold">{t("fieldLabel")} {index + 1}</span>{farmerForm.fields.length > 1 && <button type="button" onClick={() => removeFarmerField(index)} className="text-xs text-danger flex gap-1 items-center"><Trash2 size={12} /> {t("remove")}</button>}</div>
-                            <input required value={field.fieldName} onChange={(e) => updateFarmerField(index, "fieldName", sanitizeFieldName(e.target.value))} placeholder={t("fieldNamePlaceholder")} className="form-input" />
-                            <select required value={field.crop} onChange={(e) => updateFarmerField(index, "crop", e.target.value)} className="form-select"><option value="">{t("selectOption")}</option>{crops.map((crop) => <option key={crop.value} value={crop.value}>{t(crop.labelKey)}</option>)}</select>
-                            <div className="flex items-center gap-2"><input required inputMode="decimal" value={field.areaAcres} onChange={(e) => updateFarmerField(index, "areaAcres", positiveDecimal(e.target.value))} placeholder={t("areaPlaceholder")} className="form-input" /><span className="text-xs text-ink/45">{t("acres")}</span></div>
-                          </div>
-                        ))}
-                      </div>
-                      <Field label={t("farmerVerificationDocuments")} hint={t("farmerVerificationDocumentsHint")}>
-                        <label className="signup-upload-zone">
-                          <UploadCloud size={19} className="text-primary" />
-                          <div className="flex-1">
-                            <p className="text-sm font-semibold text-ink">{t("chooseVerificationDocument")}</p>
-                            <p className="text-[11px] text-ink/40 mt-0.5">{t("farmerVerificationDocumentHelp")}</p>
-                          </div>
-                          <input
-                            type="file"
-                            multiple
-                            accept="image/*,.pdf"
-                            onChange={addFarmerDocuments}
-                            className="hidden"
-                          />
+                      <FarmDetailsFields value={farm} onChange={(v) => { setFarm(v); setError(""); }} lang={lang} />
+
+                      <div className="vf-optin">
+                        <label className="vf-tick">
+                          <input type="checkbox" checked={verifyNow} onChange={(e) => { setVerifyNow(e.target.checked); setError(""); }} />
+                          <span>
+                            <strong>{L("Verify me now", "ابھی تصدیق کروائیں")}</strong> <span className="vf-opt">{L("(optional)", "(اختیاری)")}</span><br />
+                            <span className="vf-hint">{L("You get full access either way. A verified badge makes your reports count as official farm data. You can also do this later from Settings.", "دونوں صورتوں میں مکمل رسائی ملتی ہے۔ تصدیق شدہ بیج سے آپ کی رپورٹس سرکاری زرعی ڈیٹا میں شمار ہوتی ہیں۔ یہ بعد میں سیٹنگز سے بھی ہو سکتا ہے۔")}</span>
+                          </span>
                         </label>
-                        {farmerDocuments.length > 0 && (
-                          <ul className="mt-2 space-y-1.5">
-                            {farmerDocuments.map((file, index) => (
-                              <li
-                                key={`${file.name}-${index}`}
-                                className="flex items-center justify-between text-xs bg-surface border border-line rounded-lg px-3 py-2"
-                              >
-                                <span className="truncate flex items-center gap-2">
-                                  <FileCheck2 size={13} className="text-primary" /> {file.name}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => removeFarmerDocument(index)}
-                                  className="text-ink/40 hover:text-danger shrink-0 ms-2"
-                                  aria-label={t("remove")}
-                                >
-                                  <X size={13} />
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </Field>
+                        {verifyNow && <FarmerVerificationForm value={draft} onChange={(v) => { setDraft(v); setError(""); }} lang={lang} />}
+                      </div>
                     </>
                   )}
 
@@ -643,6 +566,21 @@ export default function Signup() {
                     {busy && <Loader2 size={16} className="animate-spin" />} {t("createAccount")}
                   </button>
                 </form>
+              )}
+
+              {step === "farmerReady" && farmerResult && (
+                <div className="py-5 flex flex-col items-center text-center gap-3 animate-pop-in">
+                  <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center"><CheckCircle2 size={28} className="text-primary" /></div>
+                  <p className="text-sm text-ink/65 leading-relaxed max-w-sm">{L("Forecasts, irrigation advice and expected yield for your fields are open now.", "آپ کے کھیتوں کے لیے پیشگوئی، آبپاشی مشورہ اور متوقع پیداوار اب کھلے ہیں۔")}</p>
+                  <p className={`vf-note max-w-sm ${farmerResult.verification === "sent" ? "tone-good" : farmerResult.verification === "failed" ? "tone-warn" : ""}`}>
+                    {farmerResult.verification === "sent"
+                      ? L("Your documents were sent. An admin will check them; you'll see the result in Settings.", "آپ کے کاغذات بھیج دیے گئے۔ ایڈمن جانچ کرے گا؛ نتیجہ سیٹنگز میں نظر آئے گا۔")
+                      : farmerResult.verification === "failed"
+                        ? `${L("Account created, but documents were not sent:", "اکاؤنٹ بن گیا، مگر کاغذات نہیں گئے:")} ${farmerResult.verificationError} ${L("You can send them from Settings.", "آپ سیٹنگز سے بھیج سکتے ہیں۔")}`
+                        : L("Verification is optional. You can get verified any time from Settings.", "تصدیق اختیاری ہے۔ آپ کسی بھی وقت سیٹنگز سے تصدیق کروا سکتے ہیں۔")}
+                  </p>
+                  <button type="button" onClick={() => navigate("/farmer", { replace: true })} className="btn-animated auth-primary-btn !w-auto px-6 mt-2">{L("Open my farmer portal", "میرا کسان پورٹل کھولیں")}</button>
+                </div>
               )}
 
               {step === "pending" && (

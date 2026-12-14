@@ -7,6 +7,7 @@ import { useComplaints } from "../../store/ComplaintsContext";
 import { useSupabaseAuth } from "../../supabase/useSupabaseAuth";
 import { useToast } from "../../components/ToastContext";
 import { addRipple } from "../../utils/ripple";
+import { VerifyBadge } from "../../components/FarmerVerificationForm";
 import { COMPLAINT_STATUS, COMPLAINTS_TABLE } from "../../supabase/complaintsApi";
 import { Sprout, Users2, X, CheckCircle2, Image as ImageIcon, MapPin, Radio, FileWarning } from "lucide-react";
 
@@ -161,6 +162,7 @@ export default function AdminPortalComplaints() {
                     <p className="text-sm font-medium">
                       {c.category}{" "}
                       <span className="text-ink/40 font-normal">· {roleLabel[c.role] || c.role}</span>
+                      {c.role === "farmer" && <> <VerifyBadge small status={c.reporterVerified ? "verified" : "none"} lang="en" /></>}
                     </p>
                     <StatusBadge status={c.status} />
                   </div>
@@ -214,7 +216,7 @@ export default function AdminPortalComplaints() {
                 <div>
                   <p className="text-xs uppercase text-ink/40 font-medium mb-0.5">Submitted by</p>
                   <p className="font-medium">{open.farmer}</p>
-                  <p className="text-xs text-ink/50">{roleLabel[open.role] || open.role}</p>
+                  <p className="text-xs text-ink/50">{roleLabel[open.role] || open.role} {open.role === "farmer" && <VerifyBadge small status={open.reporterVerified ? "verified" : "none"} lang="en" />}</p>
                   {open.phone && <p className="text-xs text-ink/45">{open.phone}</p>}
                 </div>
                 <div>

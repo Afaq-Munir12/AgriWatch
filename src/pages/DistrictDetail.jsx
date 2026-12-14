@@ -1,4 +1,23 @@
-import {useLocation,useParams} from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import Topbar from "../components/Topbar";
 import PortalForecast from "../v3/PortalForecast";
-export default function DistrictDetail(){const {id}=useParams();const role=useLocation().pathname.split("/")[1];return <><Topbar title="Drought outlook" subtitle="AgriWatch V3"/><main className="p-4 sm:p-8 space-y-6"><PortalForecast role={role} initialId={id} mode="predictions"/></main></>}
+import { useLanguage } from "../i18n/LanguageContext";
+
+export default function DistrictDetail() {
+  const { id } = useParams();
+  const { lang } = useLanguage();
+  const role = useLocation().pathname.split("/")[1];
+  const expert = role === "pdma";
+  const ur = !expert && lang === "ur";
+  return (
+    <>
+      <Topbar
+        title={expert ? "Drought outlook" : ur ? "علاقے کا حال" : "Area outlook"}
+        subtitle={expert ? "AgriWatch V3" : ur ? "بارش، خشک سالی اور فصلیں — آسان الفاظ میں" : "Rain, drought and crops in plain words"}
+      />
+      <main className="p-4 sm:p-8 space-y-6" dir={ur ? "rtl" : "ltr"}>
+        <PortalForecast role={role} initialId={id} mode="predictions" />
+      </main>
+    </>
+  );
+}

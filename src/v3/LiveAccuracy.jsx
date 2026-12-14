@@ -15,7 +15,7 @@ const MODELS = {
 };
 const monthName = (s) => new Date(`${String(s).slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export default function LiveAccuracy({ models = ["V3", "V4A_RT"] }) {
+export default function LiveAccuracy({ models = ["V3", "V4A_RT"], simple = false, lang = "en" }) {
   const [rows, setRows] = useState(null);
   const [runs, setRuns] = useState([]);
   const [error, setError] = useState("");
@@ -33,7 +33,8 @@ export default function LiveAccuracy({ models = ["V3", "V4A_RT"] }) {
     return m;
   }, [runs]);
 
-  if (error) return <Card><p className="text-danger">{error}</p></Card>;
+  if (error) return <Card><p className="text-danger">{simple && lang === "ur" ? "معلومات لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔" : error}</p></Card>;
+  if (rows && simple) return <SimpleAccuracy rows={rows} lang={lang} />;
   if (!rows) return <div className="grid lg:grid-cols-2 gap-4">{[0, 1].map((i) => <div key={i} className="skeleton h-72" />)}</div>;
 
   return (
@@ -88,6 +89,60 @@ export default function LiveAccuracy({ models = ["V3", "V4A_RT"] }) {
           </Card>
         );
       })}
+    </div>
+  );
+}
+
+// Farmers and the public: the same scores, in words ("out of 10 warnings, 6 came true").
+function SimpleAccuracy({ rows, lang }) {
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
+  const list = rows.filter((r) => r.model === "V3").sort((a, b) => String(a.target_month).localeCompare(String(b.target_month)));
+  const tot = list.reduce((t, r) => ({ hits: t.hits + r.hits, misses: t.misses + r.misses, fa: t.fa + r.false_alarms }), { hits: 0, misses: 0, fa: 0 });
+  const of10 = (a, b) => (a + b ? Math.round((10 * a) / (a + b)) : null);
+  const right = of10(tot.hits, tot.fa);
+  const caught = of10(tot.hits, tot.misses);
+  const mName = (s) => new Date(`${String(s).slice(0, 10)}T00:00:00Z`).toLocaleDateString(ur ? "ur-PK" : "en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  if (!list.length) {
+    return (
+      <Card className="aw-empty-state">
+        <Clock size={22} />
+        <div>
+          <p className="font-medium">{L("Not checked yet.", "ابھی جانچ نہیں ہوئی۔")}</p>
+          <p className="text-sm text-ink/60">{L("We check each month's forecast about two months later, when the real rain is measured.", "ہر مہینے کی پیش گوئی تقریباً دو مہینے بعد جانچی جاتی ہے، جب اصل بارش ناپی جا چکی ہو۔")}</p>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Card>
+          <p className="text-sm text-ink/60">{L("When we warned of a dry month…", "جب ہم نے خشک مہینے کی وارننگ دی…")}</p>
+          <p className="font-display text-3xl font-bold text-primary mt-2">{right ?? "—"} <span className="text-lg text-ink/60">{L("out of 10", "10 میں سے")}</span></p>
+          <p className="text-sm text-ink/70 mt-1">{L("times it really was dry.", "بار واقعی خشکی ہوئی۔")}</p>
+        </Card>
+        <Card>
+          <p className="text-sm text-ink/60">{L("Of all the dry months that came…", "جتنے خشک مہینے آئے…")}</p>
+          <p className="font-display text-3xl font-bold text-primary mt-2">{caught ?? "—"} <span className="text-lg text-ink/60">{L("out of 10", "10 میں سے")}</span></p>
+          <p className="text-sm text-ink/70 mt-1">{L("we warned about in advance.", "کی ہم نے پہلے سے وارننگ دی۔")}</p>
+        </Card>
+      </div>
+      <Card>
+        <h3 className="font-display font-semibold">{L("Month by month (all areas)", "مہینہ وار (تمام علاقے)")}</h3>
+        <div className="h-[240px] mt-3" dir="ltr">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={list.map((r) => ({ ...r, label: mName(r.target_month) }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
+              <XAxis dataKey="label" /><YAxis allowDecimals={false} /><Tooltip /><Legend />
+              <Bar name={L("Warned, and it was dry", "وارننگ دی اور خشکی ہوئی")} dataKey="hits" stackId="a" fill="#2f8f2f" />
+              <Bar name={L("Dry, but no warning", "خشکی ہوئی مگر وارننگ نہیں")} dataKey="misses" stackId="a" fill="#c73b22" />
+              <Bar name={L("Warned, but not dry", "وارننگ دی مگر خشکی نہیں")} dataKey="false_alarms" stackId="a" fill="#db9c17" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <p className="text-xs text-ink/55 mt-3 flex items-center gap-1.5"><CheckCircle2 size={13} className="text-primary" />{L("No forecast is perfect. We publish every result, good or bad, so you can decide how much to trust it.", "کوئی پیش گوئی سو فیصد درست نہیں ہوتی۔ ہم ہر نتیجہ، اچھا یا برا، دکھاتے ہیں تاکہ آپ خود فیصلہ کر سکیں۔")}</p>
+      </Card>
     </div>
   );
 }

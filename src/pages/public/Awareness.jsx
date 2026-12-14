@@ -5,6 +5,7 @@ import { useLanguage } from "../../i18n/LanguageContext";
 import Card, { SeverityBadge } from "../../components/Card";
 import { useCurrentProfile } from "../../supabase/useCurrentProfile";
 import { v3 } from "../../v3/api";
+import { chanceWords, say } from "../../v3/plain/plainForecast";
 
 // This month's real V3 rainfall-drought forecast for a district (by name), in the shape this page uses.
 const LEVELS = ["Low", "Moderate", "High"];
@@ -175,7 +176,7 @@ export default function Awareness() {
       <main
         className="p-4 sm:p-8 space-y-6 public-page"
         dir={lang === "ur" ? "rtl" : "ltr"}
-      ><p className="rounded-lg border border-line bg-surface p-3 text-xs text-ink/60">This existing advisory module uses the previous district service, not the V3 monthly forecast. Use the Home dashboard for V3 drought conditions.</p>
+      >
         <section className="public-page-hero">
           <div className="public-hero-content">
             <span className="public-hero-eyebrow">{t("awarenessPreparedness")}</span>
@@ -184,7 +185,7 @@ export default function Awareness() {
           </div>
           <div className="public-hero-stats">
             <div className="public-hero-stat"><span>{t("awarenessCurrentRisk")}</span><strong>{effectiveLoading ? t("commonLoading") : error ? t("commonUnavailable") : t({ Low: "riskLow", Normal: "sevNormal", Moderate: "sevModerate", High: "riskHigh", Severe: "sevSevere", Extreme: "sevExtreme" }[riskLevel] || "riskLow")}</strong></div>
-            <div className="public-hero-stat"><span>{t("awareness30DayRisk")}</span><strong>{effectiveLoading || error ? "—" : `${probability.toFixed(1)}%`}</strong></div>
+            <div className="public-hero-stat"><span>{lang === "ur" ? "خشک مہینے کا امکان" : "Chance of a dry month"}</span><strong>{effectiveLoading || error ? "—" : say(chanceWords(probability / 100).word, lang)}</strong></div>
             <div className="public-hero-stat"><span>{t("awarenessGuidance")}</span><strong>{t("awarenessSixActions")}</strong></div>
           </div>
         </section>
@@ -222,13 +223,13 @@ export default function Awareness() {
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs uppercase text-ink/40 font-medium">
-                  {t("awareness30DayRisk")}
+                  {lang === "ur" ? "اگلے مہینے خشکی کا امکان" : "Chance of a dry month next month"}
                 </p>
 
-                <p className="font-display text-2xl font-semibold mt-1">
-                  {probability.toFixed(2)}%
+                <p className="font-display text-xl font-semibold mt-1">
+                  {say(chanceWords(probability / 100), lang)}
                 </p>
               </div>
             </div>

@@ -6,6 +6,7 @@ import { supabase } from "../../supabase/config";
 import { useAdminPortalData } from "../../hooks/useAdminPortalData";
 import { useToast } from "../../components/ToastContext";
 import { addRipple } from "../../utils/ripple";
+import FarmerVerificationQueue from "./FarmerVerificationQueue";
 import {
   AlertTriangle,
   Check,
@@ -18,6 +19,7 @@ import {
   Globe2,
   Radio,
   Clock3,
+  BadgeCheck,
 } from "lucide-react";
 
 const roleIcon = { farmer: Sprout, public: Users2, pdma: ShieldCheck, admin: ShieldCheck, officer: ShieldCheck };
@@ -59,7 +61,7 @@ export default function AdminPortalRequests() {
   const [confirmReject, setConfirmReject] = useState(null);
   const [docUrls, setDocUrls] = useState({});
 
-  const sourceRows = source === "website" ? websiteRequests : source === "admin" ? adminRequests : mobileRequests;
+  const sourceRows = source === "website" || source === "verify" ? websiteRequests : source === "admin" ? adminRequests : mobileRequests;
 
   const roles = useMemo(() => {
     const values = sourceRows.map((r) => String(r.role || r.type || "unknown").toLowerCase()).filter(Boolean);
@@ -148,6 +150,7 @@ export default function AdminPortalRequests() {
           <div className="portal-metric"><p className="portal-metric-label">Website pending</p><p className="portal-metric-value">{counts.pendingWebsite}</p></div>
           <div className="portal-metric"><p className="portal-metric-label">Admin pending</p><p className="portal-metric-value">{counts.pendingAdmin}</p></div>
           <div className="portal-metric"><p className="portal-metric-label">Mobile / legacy</p><p className="portal-metric-value">{counts.pendingMobile}</p></div>
+          <div className="portal-metric"><p className="portal-metric-label">Farmer verification</p><p className="portal-metric-value">{counts.pendingVerification}</p></div>
         </div>
       </section>
 
@@ -158,7 +161,7 @@ export default function AdminPortalRequests() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button onClick={() => switchSource("website")} onMouseDown={addRipple} className={`btn-animated text-left rounded-xl border p-4 transition-all ${source === "website" ? "bg-primary text-white border-primary shadow-lg -translate-y-0.5" : "bg-surface border-line hover:border-primary/30"}`}>
           <div className="flex items-center justify-between"><Globe2 size={18} /><span className="text-xs font-mono">{websiteRequests.length}</span></div>
           <p className="font-display font-semibold mt-3">Website sign-ups</p>
@@ -174,8 +177,14 @@ export default function AdminPortalRequests() {
           <p className="font-display font-semibold mt-3">Mobile / legacy</p>
           <p className={`text-xs mt-1 ${source === "mobile" ? "text-white/70" : "text-ink/45"}`}>access_requests table</p>
         </button>
+        <button onClick={() => switchSource("verify")} onMouseDown={addRipple} className={`btn-animated text-left rounded-xl border p-4 transition-all ${source === "verify" ? "bg-primary text-white border-primary shadow-lg -translate-y-0.5" : "bg-surface border-line hover:border-primary/30"}`}>
+          <div className="flex items-center justify-between"><BadgeCheck size={18} /><span className="text-xs font-mono">{counts.pendingVerification}</span></div>
+          <p className="font-display font-semibold mt-3">Farmer verification</p>
+          <p className={`text-xs mt-1 ${source === "verify" ? "text-white/70" : "text-ink/45"}`}>Optional badge · {counts.verifiedFarmers} verified</p>
+        </button>
       </div>
 
+      {source === "verify" ? <FarmerVerificationQueue rows={websiteRequests} loading={loading} /> : (<>
       <div className="flex flex-wrap items-center gap-2">
         {["pending", "approved", "rejected", "all"].map((status) => (
           <button key={status} onClick={() => setStatusFilter(status)} onMouseDown={addRipple} className={`btn-animated px-3 py-1.5 rounded-lg text-xs font-medium border capitalize ${statusFilter === status ? "bg-forest text-white border-forest" : "bg-surface text-ink/60 border-line hover:bg-paper-dim"}`}>
@@ -258,6 +267,8 @@ export default function AdminPortalRequests() {
           })}
         </div>
       )}
+
+      </>)}
 
       <ConfirmDialog
         open={!!confirmReject}

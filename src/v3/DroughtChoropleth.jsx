@@ -19,6 +19,7 @@ import "./mapzoom.css";
 import { placeOutline, tehsilOutlines } from "./placeOutlines";
 import PlaceSearch from "../components/PlaceSearch";
 import { NOW as NOW_INFO, HEALTH as HEALTH_INFO, RAIN as RAIN_COLORS, RISK as CROP_RISK } from "./ForecastExtras";
+import { mapReadings } from "./plain/plainForecast";
 
 // zoom levels where more detail appears
 const SUB_ZOOM = 8.5;   // NDMA: tehsils & towns of every district in view appear
@@ -208,7 +209,13 @@ export default function DroughtChoropleth({
   places = null, // rows for the search box (null = no search box)
   focusDetail, // the page's full forecast for the picked place (readings for the town card)
   showCrop = true,
+  simple = false, // farmer / public: words instead of SPI and percentages
+  lang = "en",
 }) {
+  const ur = simple && lang === "ur";
+  const tx = (en, u) => (ur ? u : en);
+  const levelName = (lv) => (lv === "tehsil" ? tx("Tehsil", "تحصیل") : lv === "settlement" ? tx("Town", "قصبہ") : tx("Area", "علاقہ"));
+  const rv = (r, d) => (simple ? "" : rowVal(r, d));
   const colors = riskColors;
   const labels = riskLabels;
   const { theme } = useTheme();
@@ -275,7 +282,7 @@ export default function DroughtChoropleth({
   const dataKey = useMemo(() => valid.map((r) => r.loc_id).join("|").length + ":" + valid.length + ":" + (valid[0]?.loc_id || ""), [valid]);
 
   // keep latest values for Leaflet event handlers
-  state.current = { ...state.current, stats, mode, selected, onPick, basemap, colors };
+  state.current = { ...state.current, stats, mode, selected, onPick, basemap, colors, labels, tx };
 
   const styleFor = useCallback((feature) => {
     const { stats: st, mode: md, selected: sel, basemap: bm, colors: cs, isolate } = state.current;
@@ -411,8 +418,9 @@ export default function DroughtChoropleth({
       const val = !s ? "No forecast in view"
         : md === "probability" ? `Drought chance ${pct(s.p)}`
         : md === "spi" ? `SPI condition: ${s.spi == null ? "—" : SPI_LABELS[s.spi]}`
-        : labels[s.group];
-      return `<div class="aw-tip-name">${escapeHtml(feature.properties.name)}</div><div class="aw-tip-val"><i style="background:${colorFor(s, md, state.current.colors)}"></i>${val}</div><div class="aw-tip-hint">${!s ? escapeHtml(feature.properties.province || "") : state.current.selected === id && (mapRef.current?.getZoom() || 0) >= CITY_ZOOM - 1 ? "Click a town or its area to see its readings" : "Click to zoom in"}</div>`;
+        : state.current.labels?.[s.group] ?? labels[s.group];
+      const tt = state.current.tx || ((en) => en);
+      return `<div class="aw-tip-name">${escapeHtml(feature.properties.name)}</div><div class="aw-tip-val"><i style="background:${colorFor(s, md, state.current.colors)}"></i>${val}</div><div class="aw-tip-hint">${!s ? escapeHtml(feature.properties.province || "") : state.current.selected === id && (mapRef.current?.getZoom() || 0) >= CITY_ZOOM - 1 ? tt("Click a town or its area to see its readings", "قصبے یا اس کے علاقے پر ٹیپ کریں") : tt("Click to zoom in", "قریب سے دیکھنے کے لیے ٹیپ کریں")}</div>`;
     }, { sticky: true, direction: "top", offset: [0, -8], className: "aw-map-tip", opacity: 1 });
   }, [selectDistrict, styleFor]);
 
@@ -562,6 +570,7 @@ export default function DroughtChoropleth({
   const focusReadings = useMemo(() => {
     const d = focusDetail;
     if (!focusPlace || !d || (d.location?.loc_id || d.forecast?.loc_id) !== focusPlace.loc_id) return null;
+    if (simple) return mapReadings(d, lang, showCrop);
     const out = [];
     const f = d.forecast;
     if (f) out.push({ k: "Rain-drought forecast", v: `${pct(f.p_drought, 0)} chance · ${f.spi_severity_label || "—"}`, c: colors[f.warning_group] || colors[0] });
@@ -571,7 +580,7 @@ export default function DroughtChoropleth({
     if (showCrop && d.health) { const h = HEALTH_INFO[d.health.category]; out.push({ k: "Crop health (measured)", v: `${h?.label || d.health.category || "—"} · VHI ${fix(d.health.vhi, 0)}`, c: h?.color || "#2f8f2f" }); }
     if (showCrop && d.crop) { const r = CROP_RISK[d.crop.risk_level]; out.push({ k: "Crop-stress forecast", v: `${r?.label || "—"} · ${pct(d.crop.p_stress, 0)}`, c: r?.color || "#2f8f2f" }); }
     return out;
-  }, [focusDetail, focusPlace, colors, showCrop]);
+  }, [focusDetail, focusPlace, colors, showCrop, simple, lang]);
 
   const ranking = useMemo(() => {
     if (!national || !geo) return [];
@@ -594,17 +603,17 @@ export default function DroughtChoropleth({
     <section className="aw-map-card">
       <header className="aw-map-head">
         <div className="min-w-0">
-          <p className="aw-map-eyebrow"><span className="aw-live-dot" /> {national ? "National district view" : "Your district"}</p>
+          <p className="aw-map-eyebrow"><span className="aw-live-dot" /> {national ? "National district view" : tx("Your district", "آپ کا ضلع")}</p>
           <h3 className="font-display text-lg sm:text-xl font-semibold text-ink">{title || (national ? "Pakistan drought risk map" : "Your area on the map")}</h3>
           <p className="text-xs text-ink/55 mt-1">{subtitle || "Each district is shaded by its forecast. Click any district to zoom in and see its sub-areas."}</p>
-          {places && <PlaceSearch className="mt-3" items={places} loading={!places.length} onSelect={(r) => onPick?.(r.loc_id)} placeholder={national ? "Search any district, tehsil or city / town…" : "Search your tehsils and towns…"} />}
+          {places && <PlaceSearch className="mt-3" items={places} loading={!places.length} onSelect={(r) => onPick?.(r.loc_id)} placeholder={national ? "Search any district, tehsil or city / town…" : tx("Search your tehsils and towns…", "اپنی تحصیل یا قصبہ تلاش کریں…")} />}
         </div>
-        <div className="aw-seg" role="tablist" aria-label="Colour districts by">
+        {modes.length > 1 && <div className="aw-seg" role="tablist" aria-label="Colour districts by">
           <Layers size={14} className="text-ink/40 mx-1 shrink-0" />
           {[["risk", modes.includes("probability") ? "Risk warning" : "Drought level"], ["probability", "Probability"], ["spi", "SPI condition"]].filter(([k]) => modes.includes(k)).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? "is-on" : ""} onClick={() => setMode(k)}>{l}</button>
           ))}
-        </div>
+        </div>}
       </header>
 
       {national && stats.size > 0 && (
@@ -680,12 +689,12 @@ export default function DroughtChoropleth({
               >
                 <LTooltip direction="top" offset={[0, -7]} className={showLabel ? `aw-map-tip aw-sub-label aw-place-label${isFocus ? " is-focus-label" : ""}` : "aw-map-tip"} opacity={1} permanent={showLabel}>
                   {showLabel ? (
-                    <span className="aw-place-chip"><i style={{ background: c }} />{r.name}{cityZoom || isFocus ? <b>{rowVal(r, 0)}</b> : null}</span>
+                    <span className="aw-place-chip"><i style={{ background: c }} />{r.name}{(cityZoom || isFocus) && rv(r, 0) ? <b>{rv(r, 0)}</b> : null}</span>
                   ) : (
                     <>
                       <div className="aw-tip-name">{r.name}</div>
-                      <div className="aw-tip-val"><i style={{ background: c }} />{labels[Number(r.warning_group) || 0]} · {rowVal(r)}</div>
-                      <div className="aw-tip-hint">{LEVEL_NAME[r.level] || "Area"}{onPick ? " · click to zoom in" : ""}</div>
+                      <div className="aw-tip-val"><i style={{ background: c }} />{labels[Number(r.warning_group) || 0]}{simple ? "" : ` · ${rowVal(r)}`}</div>
+                      <div className="aw-tip-hint">{levelName(r.level)}{onPick ? tx(" · click to zoom in", " · قریب سے دیکھنے کے لیے ٹیپ کریں") : ""}</div>
                     </>
                   )}
                 </LTooltip>
@@ -705,7 +714,7 @@ export default function DroughtChoropleth({
           ))}
         </MapContainer>
 
-        {!geo && !geoError && <div className="aw-map-loading"><span className="btn-spinner !border-primary/30 !border-t-primary" /> Drawing district outlines…</div>}
+        {!geo && !geoError && <div className="aw-map-loading"><span className="btn-spinner !border-primary/30 !border-t-primary" /> {tx("Drawing district outlines…", "نقشہ بن رہا ہے…")}</div>}
 
         {/* controls */}
         <div className="aw-map-controls">
@@ -721,34 +730,34 @@ export default function DroughtChoropleth({
         {/* the picked town / tehsil: its condition, right on the map */}
         {focusPlace && (
           <div className="aw-focus-card" key={focusPlace.loc_id} style={{ "--c": rowColor(focusPlace, mode, colors) }}>
-            <p className="aw-focus-kicker">{LEVEL_NAME[focusPlace.level] || "Area"}{selFeature ? ` · ${selFeature.properties.name} district` : ""}</p>
+            <p className="aw-focus-kicker">{levelName(focusPlace.level)}{selFeature ? tx(` · ${selFeature.properties.name} district`, ` · ضلع ${selFeature.properties.name}`) : ""}</p>
             <h5>{focusPlace.name}</h5>
             {focusPlace._noValues ? null : (
               <>
                 <span className="aw-status" style={{ "--c": colors[Number(focusPlace.warning_group) || 0] }}>{labels[Number(focusPlace.warning_group) || 0]}</span>
-                <div className="aw-focus-grid">
+                {!simple && <div className="aw-focus-grid">
                   {modes.includes("probability") && <div><span>Drought chance</span><strong>{pct(focusPlace.p_drought)}</strong></div>}
                   <div><span>Forecast SPI</span><strong>{Number.isFinite(Number(focusPlace.predicted_spi)) ? Number(focusPlace.predicted_spi).toFixed(2) : "—"}</strong></div>
-                </div>
+                </div>}
               </>
             )}
-            <p className="aw-focus-area">{areaText(focusPlace, outline?.id === focusPlace.loc_id ? outline.f : null)}</p>
+            {!simple && <p className="aw-focus-area">{areaText(focusPlace, outline?.id === focusPlace.loc_id ? outline.f : null)}</p>}
             {focusReadings ? (
               <div className="aw-focus-readings">
-                <p className="aw-focus-sub">Readings</p>
+                <p className="aw-focus-sub">{simple ? tx("Right now", "ابھی کی صورتحال") : "Readings"}</p>
                 {focusReadings.map((x) => (
                   <div key={x.k} className="aw-focus-reading"><i style={{ background: x.c }} /><span>{x.k}</span><strong>{x.v}</strong></div>
                 ))}
               </div>
-            ) : focusDetail !== undefined && <p className="aw-focus-note"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> Loading readings…</p>}
+            ) : focusDetail !== undefined && <p className="aw-focus-note"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> {tx("Loading readings…", "معلومات لوڈ ہو رہی ہیں…")}</p>}
             <div className="flex flex-wrap gap-2">
-              {selected && <button className="aw-focus-back" onClick={backToDistrict}><ArrowLeft size={13} /> Back to district</button>}
-              {document.getElementById("aw-forecast-detail") && <button className="aw-focus-back" onClick={() => document.getElementById("aw-forecast-detail")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Full details <ChevronRight size={13} /></button>}
+              {selected && <button className="aw-focus-back" onClick={backToDistrict}><ArrowLeft size={13} className="aw-flip" /> {tx("Back to district", "ضلع پر واپس")}</button>}
+              {document.getElementById("aw-forecast-detail") && <button className="aw-focus-back" onClick={() => document.getElementById("aw-forecast-detail")?.scrollIntoView({ behavior: "smooth", block: "start" })}>{tx("Full details", "مکمل تفصیل")} <ChevronRight size={13} className="aw-flip" /></button>}
             </div>
           </div>
         )}
         {selected && !focusPlace && view.zoom >= CITY_ZOOM - 0.25 && (
-          <button className="aw-map-stepback" onClick={backToDistrict}><ArrowLeft size={14} /> Back to district</button>
+          <button className="aw-map-stepback" onClick={backToDistrict}><ArrowLeft size={14} className="aw-flip" /> {tx("Back to district", "ضلع پر واپس")}</button>
         )}
 
         {/* legend */}
@@ -769,7 +778,7 @@ export default function DroughtChoropleth({
               ))}
             </>
           )}
-          <div className="aw-legend-row aw-legend-nodata"><i />{modes.includes("probability") ? "No forecast in view" : "Not assessed / no data"}</div>
+          <div className="aw-legend-row aw-legend-nodata"><i />{simple ? tx("No forecast", "پیش گوئی نہیں") : modes.includes("probability") ? "No forecast in view" : "Not assessed / no data"}</div>
         </div>
 
         {/* national: most at-risk districts */}
@@ -805,23 +814,23 @@ export default function DroughtChoropleth({
                   <div className="aw-gauge-track"><span style={{ width: `${Math.max(2, Math.min(100, (sel.p || 0) * 100))}%`, background: probColor(sel.p) }} /></div>
                 </div>}
                 <div className="aw-panel-grid">
-                  <div><span>SPI condition</span><strong>{sel.spi == null ? "—" : SPI_LABELS[sel.spi]}</strong></div>
+                  {!simple && <div><span>SPI condition</span><strong>{sel.spi == null ? "—" : SPI_LABELS[sel.spi]}</strong></div>}
                   {modes.includes("probability") && <div><span>Highest in district</span><strong>{pct(sel.pMax)}</strong></div>}
                   {sel.observed && <div><span>Lowest SPI</span><strong>{Number.isFinite(sel.spiMin) ? sel.spiMin.toFixed(2) : "—"}</strong></div>}
-                  {subRows.length > 0 && <div><span>Sub-areas shown</span><strong>{subRows.length}</strong></div>}
-                  {subRows.length > 0 && <div><span>With warnings</span><strong>{subRows.filter((r) => Number(r.warning_group) >= 1).length}</strong></div>}
+                  {subRows.length > 0 && <div><span>{tx("Tehsils & towns", "تحصیلیں اور قصبے")}</span><strong>{subRows.length}</strong></div>}
+                  {subRows.length > 0 && <div><span>{simple ? tx("Dry month possible", "خشک مہینہ ممکن") : "With warnings"}</span><strong>{subRows.filter((r) => Number(r.warning_group) >= 1).length}</strong></div>}
                 </div>
-                {!national && loadSubareas && sub == null && <p className="aw-panel-loading"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> Loading tehsils &amp; towns…</p>}
-                {national && loadSubareas && sub == null && <p className="aw-panel-loading"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> Loading tehsils &amp; towns…</p>}
+                {!national && loadSubareas && sub == null && <p className="aw-panel-loading"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> {tx("Loading tehsils & towns…", "تحصیلیں اور قصبے لوڈ ہو رہے ہیں…")}</p>}
+                {national && loadSubareas && sub == null && <p className="aw-panel-loading"><span className="btn-spinner !w-3 !h-3 !border-primary/30 !border-t-primary" /> {tx("Loading tehsils & towns…", "تحصیلیں اور قصبے لوڈ ہو رہے ہیں…")}</p>}
                 {subRows.length > 0 && (
                   <div className="aw-sublist">
-                    <p className="aw-sublist-title">Tehsils &amp; towns</p>
+                    <p className="aw-sublist-title">{tx("Tehsils & towns", "تحصیلیں اور قصبے")}</p>
                     {subRows.filter((r) => r.level === "tehsil").sort((a, b) => a.name.localeCompare(b.name)).concat(subRows.filter((r) => r.level !== "tehsil").sort((a, b) => (a.teh_id || "").localeCompare(b.teh_id || "") || a.name.localeCompare(b.name))).map((r) => (
                       <button key={r.loc_id} className={`aw-sublist-row ${r.level === "tehsil" ? "is-tehsil" : ""} ${r.loc_id === focus?.loc_id ? "is-on" : ""}`} onClick={() => onPick?.(r.loc_id)}>
                         <i style={{ background: rowColor(r, mode, colors) }} />
                         <span className="truncate">{r.name}</span>
-                        <em>{r.level === "tehsil" ? "Tehsil" : "Town"}</em>
-                        <strong>{rowVal(r, 0)}</strong>
+                        <em>{levelName(r.level === "tehsil" ? "tehsil" : "settlement")}</em>
+                        <strong>{simple ? labels[Number(r.warning_group) || 0] : rowVal(r, 0)}</strong>
                       </button>
                     ))}
                   </div>
@@ -842,7 +851,7 @@ export default function DroughtChoropleth({
           </aside>
         )}
       </div>
-      <p className="text-[11px] text-ink/45 mt-3">District outlines are approximate and for visualisation only. Tehsil borders: geoBoundaries (CC BY 4.0); town outlines: © OpenStreetMap contributors. {modes.includes("probability") ? "Colours come from the monthly forecast; this is a research forecast, not an official alert." : "Colours show measured rainfall (SPI-6 from NASA IMERG satellite data); for official drought declarations follow PMD / NDMA."}</p>
+      {simple ? <p className="text-[11px] text-ink/45 mt-3">{tx("Map borders are approximate. This is AgriWatch's forecast, not an official warning — follow PMD and PDMA for official alerts.", "نقشے کی حدود تقریبی ہیں۔ یہ AgriWatch کی پیش گوئی ہے، سرکاری وارننگ نہیں — سرکاری الرٹس کے لیے PMD اور PDMA پر عمل کریں۔")} Tehsil borders: geoBoundaries (CC BY 4.0); town outlines: © OpenStreetMap contributors.</p> : <p className="text-[11px] text-ink/45 mt-3">District outlines are approximate and for visualisation only. Tehsil borders: geoBoundaries (CC BY 4.0); town outlines: © OpenStreetMap contributors. {modes.includes("probability") ? "Colours come from the monthly forecast; this is a research forecast, not an official alert." : "Colours show measured rainfall (SPI-6 from NASA IMERG satellite data); for official drought declarations follow PMD / NDMA."}</p>}
     </section>
   );
 }

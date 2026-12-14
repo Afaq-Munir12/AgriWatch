@@ -338,6 +338,11 @@ const ALIASES = {
   angoor: "grapes", grape: "grapes", "انگور": "grapes", anar: "pomegranate", "انار": "pomegranate", zaitoon: "olive", "زیتون": "olive",
   badam: "almond", "بادام": "almond", akhrot: "walnut", "اخروٹ": "walnut", pista: "pistachio", "پستہ": "pistachio", jujube: "ber", "بیر": "ber",
   lokat: "loquat", "لوکاٹ": "loquat", lemon: "citrus", malta: "citrus", "مالٹا": "citrus",
+  // names used in the Pakistan Bureau of Statistics crop tables (yield estimates)
+  mattar: "peas", mong: "mung", mosambi: "citrus", orange: "citrus", grapefruit: "citrus", "musk melon": "melon",
+  "r&m seed": "mustard", "rape and mustard": "mustard", sesamum: "sesame", "water melon": "watermelon",
+  "bitter gourd": "bittergourd", "bottle gourd": "bottlegourd", castorseed: "castor", guarseed: "guar",
+  "lady finger": "okra", "luffa gourd": "tori", soyabean: "soybean",
 };
 
 export function findCrop(name) {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { VerifyBadge } from "../../components/FarmerVerificationForm";
 import Topbar from "../../components/Topbar";
 import PdmaPageHero from "../../components/PdmaPageHero";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -135,6 +136,7 @@ export default function Complaints() {
                             return <Icon size={12} className="text-ink/35" />;
                           })()}
                           {roleLabel[c.role] || c.role}
+                          {c.role === "farmer" && <VerifyBadge small status={c.reporterVerified ? "verified" : "none"} lang="en" />}
                         </span>
                       </td>
                       <td className="py-2.5 text-ink/60">{c.district}</td>

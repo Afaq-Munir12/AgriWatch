@@ -49,7 +49,7 @@ function sampleGround(s) {
   };
 }
 
-export function createJourney(canvas, { reduced = false, mobile = false, rtl = false } = {}) {
+export function createJourney(canvas, { reduced = false, mobile = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -120,11 +120,7 @@ export function createJourney(canvas, { reduced = false, mobile = false, rtl = f
       camera.position.set(k.cam[0] * f, k.cam[1] * f, k.cam[2] * f);
       look.set(k.look[0], k.look[1], k.look[2]);
       if (narrow) { k.satScale *= 0.7; k.sat[0] *= 0.3; }
-      // Urdu (right-to-left): the text sits on the other side, so the Earth and satellite swap sides too
-      const side = rtl ? -1 : 1;
-      k.sat = [k.sat[0] * side, k.sat[1], k.sat[2]];
-      k.roll = (k.roll || 0) * side;
-      viewX += ((narrow ? 0 : k.viewX * side) - viewX) * Math.min(1, dt * 4);
+      viewX += ((narrow ? 0 : k.viewX) - viewX) * Math.min(1, dt * 4);
       const vy = narrow ? lerp(0.3, 0, clamp01(s)) : 0;
       camera.setViewOffset(width, height, -viewX * width, vy * height, width, height);
       camera.near = 0.01; camera.far = 100; camera.updateProjectionMatrix();
@@ -169,7 +165,6 @@ export function createJourney(canvas, { reduced = false, mobile = false, rtl = f
     setBoundary: (g) => { space.setBoundary(g); if (reduced) renderOnce(); },
     setRisk: (p) => { space.setRisk(p); if (reduced) renderOnce(); },
     setStage: (s) => { stage = s; if (reduced) { smoothS = s; renderOnce(); } },
-    setRtl: (r) => { rtl = Boolean(r); renderOnce(); },
     setWeather: (w) => { pendingWeather = w; ground?.setWeather(w); if (reduced) renderOnce(); },
     setReduced: (r) => { reduced = r; if (!r) start(); else renderOnce(); },
     pause: stop,

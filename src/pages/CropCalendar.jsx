@@ -1,259 +1,309 @@
-import { useMemo } from "react";
-
-import Topbar from "../components/Topbar";
-import Card from "../components/Card";
-import { useLanguage } from "../i18n/LanguageContext";
-
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
-  CalendarDays,
-  Sprout,
-  Droplets,
-  Leaf,
-  ShieldAlert,
-  Sparkles,
-  MapPin,
+  CalendarDays, ChevronDown, CloudRain, CloudSun, Droplets, Info, Leaf, MapPin, Search, Snowflake, Sprout, Star, Sun, Thermometer, Wheat,
 } from "lucide-react";
+import Topbar from "../components/Topbar";
+import { useLanguage } from "../i18n/LanguageContext";
+import { useCurrentProfile } from "../supabase/useCurrentProfile";
+import { useSupabaseAuth } from "../supabase/useSupabaseAuth";
+import { getMyFields } from "../services/farmerFieldService";
+import { CROPS, CROP_GROUPS, CROP_BY_ID, findCrop } from "../v3/crops/cropTable";
+import {
+  ACTIVITY, CAL_SOURCES, MONTH_SHORT, REGIONS, cropCalendar, halfOf, regionOfProvince, winLabel,
+} from "../v3/crops/calendarData";
+import { cropStatus, STATUS_TEXT } from "../v3/crops/calendarStatus";
+import { modeledLocations, v3 } from "../v3/api";
+import { fetchDistrictWeather } from "../lib/weather";
+import { nextMonthRain, say, TONE } from "../v3/plain/plainForecast";
+import "../styles/crop-calendar.css";
 
-// Temporary region — later this should come from the logged-in profile.
-const USER_DISTRICT = "Peshawar District";
-const USER_PROVINCE = "Khyber Pakhtunkhwa";
+const norm = (s) => String(s || "").toLowerCase().replace(/\s+district$/i, "").replace(/[^a-z]/g, "");
+const STARTS = ["nursery", "sow", "plant", "transplant"];
 
-const cropCalendarData = [
-  {
-    crop: "Wheat",
-    cropUr: "گندم",
-    season: "Rabi",
-    seasonUr: "ربیع",
-    sowing: "October – December",
-    sowingUr: "اکتوبر – دسمبر",
-    sowingMonths: [10, 11, 12],
-    harvest: "April – May",
-    harvestUr: "اپریل – مئی",
-    irrigation: "Irrigate according to soil moisture, with particular attention around crown-root initiation, flowering and grain development.",
-    irrigationUr: "مٹی کی نمی کے مطابق آبپاشی کریں، خاص طور پر جڑ بننے، پھول آنے اور دانہ بننے کے مرحلوں میں پانی پر خاص توجہ دیں۔",
-    fertilizer: "Apply fertilizer according to soil condition and local agricultural recommendations. Split nitrogen applications where appropriate.",
-    fertilizerUr: "مٹی کی حالت اور مقامی زرعی سفارشات کے مطابق کھاد دیں۔ جہاں مناسب ہو نائٹروجن کی مقدار مختلف اوقات میں تقسیم کریں۔",
-    diseaseWatch: "Monitor for rust, aphids and other locally reported wheat diseases or pests.",
-    diseaseWatchUr: "کنگی، چیپا اور گندم کی مقامی بیماریوں یا کیڑوں کی نگرانی کریں۔",
-  },
-  {
-    crop: "Maize",
-    cropUr: "مکئی",
-    season: "Kharif / Spring",
-    seasonUr: "خریف / بہار",
-    sowing: "February – March or June – July",
-    sowingUr: "فروری – مارچ یا جون – جولائی",
-    sowingMonths: [2, 3, 6, 7],
-    harvest: "May – June / September – October",
-    harvestUr: "مئی – جون / ستمبر – اکتوبر",
-    irrigation: "Avoid prolonged moisture stress, particularly during flowering and grain formation.",
-    irrigationUr: "خاص طور پر پھول آنے اور دانہ بننے کے دوران لمبے عرصے تک پانی کی کمی نہ ہونے دیں۔",
-    fertilizer: "Base fertilizer use on soil condition and local extension guidance. Avoid unnecessary application during severe water stress.",
-    fertilizerUr: "کھاد مٹی کی حالت اور مقامی زرعی رہنمائی کے مطابق دیں۔ شدید پانی کی کمی کے دوران غیر ضروری کھاد سے بچیں۔",
-    diseaseWatch: "Watch for stem borers, leaf diseases and signs of heat or moisture stress.",
-    diseaseWatchUr: "تنا چھیدنے والے کیڑے، پتوں کی بیماریوں اور گرمی یا نمی کی کمی کی علامات دیکھتے رہیں۔",
-  },
-  {
-    crop: "Sugarcane",
-    cropUr: "گنا",
-    season: "Annual",
-    seasonUr: "سالانہ",
-    sowing: "February – March",
-    sowingUr: "فروری – مارچ",
-    sowingMonths: [2, 3],
-    harvest: "Following maturity",
-    harvestUr: "پختگی کے بعد",
-    irrigation: "Maintain adequate soil moisture while avoiding waterlogging. Irrigation demand increases during hot and dry periods.",
-    irrigationUr: "مٹی میں مناسب نمی برقرار رکھیں لیکن پانی کھڑا نہ ہونے دیں۔ گرم اور خشک موسم میں آبپاشی کی ضرورت بڑھ جاتی ہے۔",
-    fertilizer: "Use soil-based nutrient management and split applications according to crop stage.",
-    fertilizerUr: "مٹی کی حالت کے مطابق غذائی اجزا دیں اور فصل کے مرحلے کے لحاظ سے کھاد تقسیم کر کے دیں۔",
-    diseaseWatch: "Monitor for borers, red rot and other locally reported sugarcane problems.",
-    diseaseWatchUr: "گنے کے بورر، سرخ سڑن اور دیگر مقامی مسائل کی نگرانی کریں۔",
-  },
-  {
-    crop: "Rice",
-    cropUr: "چاول",
-    season: "Kharif",
-    seasonUr: "خریف",
-    sowing: "May – July",
-    sowingUr: "مئی – جولائی",
-    sowingMonths: [5, 6, 7],
-    harvest: "September – November",
-    harvestUr: "ستمبر – نومبر",
-    irrigation: "Maintain adequate water during establishment and reproductive growth while avoiding unnecessary water loss.",
-    irrigationUr: "ابتدائی نشوونما اور تولیدی مرحلے میں مناسب پانی برقرار رکھیں اور غیر ضروری پانی کے ضیاع سے بچیں۔",
-    fertilizer: "Apply nutrients according to soil condition, crop stage and local agricultural recommendations.",
-    fertilizerUr: "مٹی کی حالت، فصل کے مرحلے اور مقامی زرعی سفارشات کے مطابق غذائی اجزا دیں۔",
-    diseaseWatch: "Monitor for blast, bacterial diseases, stem borers and other locally reported rice problems.",
-    diseaseWatchUr: "بلاسٹ، بیکٹیریا کی بیماریاں، تنا چھیدنے والے کیڑے اور چاول کے دیگر مقامی مسائل کی نگرانی کریں۔",
-  },
-  {
-    crop: "Potato",
-    cropUr: "آلو",
-    season: "Rabi / Autumn",
-    seasonUr: "ربیع / خزاں",
-    sowing: "September – November",
-    sowingUr: "ستمبر – نومبر",
-    sowingMonths: [9, 10, 11],
-    harvest: "January – March",
-    harvestUr: "جنوری – مارچ",
-    irrigation: "Keep soil moisture reasonably consistent, especially during tuber formation, while avoiding waterlogging.",
-    irrigationUr: "خاص طور پر آلو بننے کے مرحلے میں مٹی کی نمی مناسب اور مسلسل رکھیں، مگر پانی کھڑا نہ ہونے دیں۔",
-    fertilizer: "Use balanced fertilizer according to soil condition and crop requirements.",
-    fertilizerUr: "مٹی کی حالت اور فصل کی ضرورت کے مطابق متوازن کھاد استعمال کریں۔",
-    diseaseWatch: "Monitor for late blight, early blight, aphids and tuber-related disease symptoms.",
-    diseaseWatchUr: "لیٹ بلائٹ، ارلی بلائٹ، چیپا اور آلو سے متعلق بیماریوں کی علامات کی نگرانی کریں۔",
-  },
-  {
-    crop: "Vegetables",
-    cropUr: "سبزیاں",
-    season: "Seasonal",
-    seasonUr: "موسمی",
-    sowing: "Varies by vegetable and season",
-    sowingUr: "سبزی اور موسم کے مطابق مختلف",
-    sowingMonths: [],
-    harvest: "Varies by crop",
-    harvestUr: "فصل کے مطابق مختلف",
-    irrigation: "Use frequent but efficient irrigation according to crop type, soil moisture and temperature.",
-    irrigationUr: "فصل کی قسم، مٹی کی نمی اور درجہ حرارت کے مطابق بار بار مگر مؤثر آبپاشی کریں۔",
-    fertilizer: "Use crop-specific nutrient management and avoid excessive fertilizer application.",
-    fertilizerUr: "فصل کے مطابق غذائی اجزا دیں اور ضرورت سے زیادہ کھاد استعمال نہ کریں۔",
-    diseaseWatch: "Inspect crops regularly for insects, fungal disease, wilting and heat or drought stress.",
-    diseaseWatchUr: "کیڑوں، پھپھوندی، مرجھاؤ اور گرمی یا خشک سالی کے دباؤ کے لیے فصلوں کا باقاعدہ معائنہ کریں۔",
-  },
-];
+/* ---------- 12-month strip: top row = sowing / planting, bottom row = harvest ---------- */
+function YearStrip({ cal, today, lang }) {
+  const cells = (wins) => Array.from({ length: 24 }, (_, i) => wins.some((w) => (w.from <= w.to ? i + 1 >= w.from && i + 1 <= w.to : i + 1 >= w.from || i + 1 <= w.to)));
+  const nursery = cells(cal.nursery || []);
+  const sow = cells([...(cal.sow || []), ...(cal.plant || []), ...(cal.transplant || [])]);
+  const harvest = cells(cal.harvest || []);
+  return (
+    <div className="cc-strip" aria-hidden="true">
+      <div className="cc-strip-row">{sow.map((on, i) => <i key={i} className={on ? "is-sow" : nursery[i] ? "is-nursery" : ""} />)}</div>
+      <div className="cc-strip-row">{harvest.map((on, i) => <i key={i} className={on ? "is-harvest" : ""} />)}</div>
+      <span className="cc-today" style={{ insetInlineStart: `${((today - 0.5) / 24) * 100}%` }} />
+      <div className="cc-strip-months">{MONTH_SHORT[lang === "ur" ? "ur" : "en"].map((m) => <span key={m}>{lang === "ur" ? m : m.slice(0, 1)}</span>)}</div>
+    </div>
+  );
+}
 
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+function StatusChip({ st, lang }) {
+  const s = STATUS_TEXT[st.key] || STATUS_TEXT.off;
+  return <span className={`cc-chip tone-${s.tone}`}>{lang === "ur" ? s.ur : s.en}</span>;
+}
 
-const MONTH_NAMES_UR = [
-  "جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون",
-  "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر",
-];
+function CropRow({ crop, region, today, lang, mine, open, onToggle }) {
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
+  const cal = cropCalendar(crop.id, region);
+  const st = cropStatus(cal, today, crop.group === "fruit");
+  const src = [...new Set([cal.src, cal.hsrc].filter(Boolean))];
+  return (
+    <div className={`cc-row ${open ? "is-open" : ""} ${mine ? "is-mine" : ""}`}>
+      <button type="button" className="cc-row-main" onClick={onToggle} aria-expanded={open}>
+        <span className="cc-row-name">
+          {mine && <Star size={13} className="cc-star" />}
+          <strong>{ur ? crop.ur : crop.en}</strong>
+          <small>{ur ? crop.en : crop.ur}</small>
+        </span>
+        <StatusChip st={st} lang={lang} />
+        <YearStrip cal={cal} today={today} lang={lang} />
+        <ChevronDown size={16} className="cc-row-chev" />
+      </button>
+      {open && (
+        <div className="cc-detail">
+          <div className="cc-detail-grid">
+            {[...STARTS, "harvest"].filter((k) => cal[k]?.length).map((k) => (
+              <div key={k}>
+                <p className={`cc-dt tone-${k === "harvest" ? "harvest" : k === "nursery" ? "nursery" : "sow"}`}>{say(ACTIVITY[k], lang)}</p>
+                {cal[k].map((win, i) => (
+                  <p key={i} className="cc-dd">{win.label ? say(win.label, lang) : winLabel(win, lang)}</p>
+                ))}
+              </div>
+            ))}
+            {crop.irrigations && !cal.perennial && (
+              <div><p className="cc-dt tone-water">{L("Waterings", "پانی")}</p><p className="cc-dd">{crop.irrigations}</p></div>
+            )}
+          </div>
+          {crop.critical?.length > 0 && (
+            <p className="cc-key"><Droplets size={14} /> <span><b>{L("Never let it go dry at:", "ان مراحل میں پانی کی کمی نہ ہونے دیں:")}</b> {crop.critical.map((c) => (ur ? c.ur : c.en)).join(ur ? "، " : ", ")}</span></p>
+          )}
+          {st.key === "late" && cal.lateNote && <p className="cc-warn"><Info size={14} /> {say(cal.lateNote, lang)}</p>}
+          {!cal.regional && region !== "punjab" && region !== "sindh" && (
+            <p className="cc-note"><Info size={13} /> {L("Times shown are for the Indus plains. Hill areas are usually later — check with your local agriculture office.", "یہ اوقات میدانی علاقوں کے ہیں۔ پہاڑی علاقوں میں عام طور پر دیر سے ہوتا ہے — اپنے مقامی زرعی دفتر سے تصدیق کریں۔")}</p>
+          )}
+          <p className="cc-src">
+            {L("Source:", "ماخذ:")}{" "}
+            {src.map((s) => <span key={s} title={CAL_SOURCES[s]} className={s === "ESTIMATE" ? "is-est" : ""}>{s === "ESTIMATE" ? L("AgriWatch estimate", "AgriWatch اندازہ") : s === "CROPLEN" ? L("from crop length", "فصل کی مدت سے") : s}</span>)}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function weatherTips(days, lang) {
+  const ur = lang === "ur";
+  const day = (d) => new Date(`${d.date}T00:00:00`).toLocaleDateString(ur ? "ur-PK" : "en-GB", { weekday: "long" });
+  const out = [];
+  const frost = days.find((d) => d.tempMin != null && d.tempMin <= 2);
+  const heat = days.find((d) => d.tempMax != null && d.tempMax >= 40);
+  const rain = days.find((d) => d.rainfallMm >= 10);
+  if (frost) out.push({ icon: Snowflake, tone: "info", text: ur ? `${day(frost)} کو پالا پڑ سکتا ہے (${Math.round(frost.tempMin)}°C)۔ پنیری اور نرم سبزیوں کو ڈھانپیں؛ ایک دن پہلے ہلکا پانی نقصان کم کرتا ہے۔` : `Frost possible on ${day(frost)} (${Math.round(frost.tempMin)}°C). Cover nurseries and tender vegetables; a light watering the day before reduces damage.` });
+  if (heat) out.push({ icon: Thermometer, tone: "bad", text: ur ? `${day(heat)} کو شدید گرمی (${Math.round(heat.tempMax)}°C)۔ شام کو پانی دیں اور دوپہر کو اسپرے نہ کریں۔` : `Very hot on ${day(heat)} (${Math.round(heat.tempMax)}°C). Water in the evening and don't spray at midday.` });
+  if (rain) out.push({ icon: CloudRain, tone: "info", text: ur ? `${day(rain)} کو بارش متوقع (تقریباً ${Math.round(rain.rainfallMm)} ملی میٹر)۔ اس سے پہلے پانی نہ لگائیں، اسپرے مؤخر کریں، اور کٹی ہوئی فصل ڈھانپ دیں۔` : `Rain expected on ${day(rain)} (about ${Math.round(rain.rainfallMm)} mm). Don't irrigate just before it, delay spraying, and cover any cut crop.` });
+  if (!out.length) out.push({ icon: Sun, tone: "good", text: ur ? "اگلے 7 دن میں پالا، شدید گرمی یا زیادہ بارش متوقع نہیں — بوائی اور کٹائی کے لیے موسم ٹھیک ہے۔" : "No frost, extreme heat or heavy rain in the next 7 days — good weather for sowing and harvest work." });
+  return out;
+}
 
 export default function CropCalendar() {
-  const { t, lang } = useLanguage();
-  const currentMonth = new Date().getMonth() + 1;
-  const currentMonthName = (lang === "ur" ? MONTH_NAMES_UR : MONTH_NAMES)[currentMonth - 1];
+  const { lang } = useLanguage();
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
+  const role = useLocation().pathname.split("/")[1] === "public" ? "public" : "farmer";
+  const profile = useCurrentProfile(role);
+  const { user } = useSupabaseAuth();
 
-  const crops = useMemo(() => {
-    return [...cropCalendarData].sort((a, b) => {
-      const aActive = a.sowingMonths.includes(currentMonth);
-      const bActive = b.sowingMonths.includes(currentMonth);
-      if (aActive && !bActive) return -1;
-      if (!aActive && bActive) return 1;
-      return a.crop.localeCompare(b.crop);
-    });
-  }, [currentMonth]);
+  const today = halfOf(new Date());
+  const monthIdx = Math.ceil(today / 2) - 1;
+  const [place, setPlace] = useState(null); // district row: province, lat, lon
+  const [region, setRegion] = useState(null);
+  const [weather, setWeather] = useState(undefined);
+  const [outlook, setOutlook] = useState(null);
+  const [fields, setFields] = useState([]);
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("all");
+  const [show, setShow] = useState("all");
+  const [openId, setOpenId] = useState(null);
 
-  const text = (crop, key) => lang === "ur" ? crop[`${key}Ur`] || crop[key] : crop[key];
+  // the user's district → province, coordinates
+  useEffect(() => {
+    if (profile.loading) return undefined;
+    let live = true;
+    modeledLocations().then((rows) => {
+      if (!live) return;
+      const want = norm(profile.district);
+      const d = want ? rows.find((r) => r.level === "district" && norm(r.name) === want) || rows.find((r) => r.level === "district" && (norm(r.name).includes(want) || want.includes(norm(r.name)))) : null;
+      setPlace(d || null);
+      setRegion((r) => r || regionOfProvince(d?.province));
+    }).catch(() => live && setRegion((r) => r || "punjab"));
+    return () => { live = false; };
+  }, [profile.loading, profile.district]);
+
+  // live 7-day weather and next month's rain for that district
+  useEffect(() => {
+    if (!place) { if (place === null && region) setWeather(null); return undefined; }
+    let live = true;
+    fetchDistrictWeather(place.lat, place.lon).then((d) => live && setWeather(d)).catch(() => live && setWeather(null));
+    v3(role, `forecast/${encodeURIComponent(place.loc_id)}`).then((x) => live && setOutlook(nextMonthRain(x.forecast))).catch(() => {});
+    return () => { live = false; };
+  }, [place, role, region]);
+
+  // the farmer's own crops come first
+  useEffect(() => {
+    if (role !== "farmer" || !user?.id) return undefined;
+    let live = true;
+    getMyFields(user.id).then((rows) => live && setFields(rows)).catch(() => {});
+    return () => { live = false; };
+  }, [role, user?.id]);
+  const myIds = useMemo(() => {
+    const ids = new Set();
+    [profile.crop, ...fields.map((f) => f.crop)].forEach((c) => { const hit = findCrop(c); if (hit) ids.add(hit.id); });
+    return ids;
+  }, [profile.crop, fields]);
+
+  const reg = region || "punjab";
+  const rows = useMemo(() => CROPS.map((c) => {
+    const cal = cropCalendar(c.id, reg);
+    return { crop: c, cal, st: cropStatus(cal, today, c.group === "fruit") };
+  }), [reg, today]);
+
+  const now = useMemo(() => {
+    const pick = (keys) => rows.filter((r) => keys.includes(r.st.key)).sort((a, b) => (myIds.has(b.crop.id) - myIds.has(a.crop.id)) || a.crop.en.localeCompare(b.crop.en));
+    return { start: pick(["sow", "plant", "nursery", "transplant"]), late: pick(["late"]), harvest: pick(["harvest"]), soon: pick(["soon"]) };
+  }, [rows, myIds]);
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows
+      .filter((r) => group === "all" || r.crop.group === group)
+      .filter((r) => show === "all" || (show === "sow" ? ["sow", "plant", "nursery", "transplant", "soon"].includes(r.st.key) : show === "harvest" ? r.st.key === "harvest" : myIds.has(r.crop.id)))
+      .filter((r) => !q || r.crop.en.toLowerCase().includes(q) || r.crop.ur.includes(q) || r.crop.id.includes(q))
+      .sort((a, b) => (myIds.has(b.crop.id) - myIds.has(a.crop.id)) || a.crop.en.localeCompare(b.crop.en));
+  }, [rows, group, show, query, myIds]);
+
+  const periodLabel = ur
+    ? `${today % 2 ? "1 تا 15" : "16 تا آخر"} ${MONTH_SHORT.ur[monthIdx]}`
+    : `${today % 2 ? "1–15" : "16–end of"} ${new Date(2000, monthIdx, 1).toLocaleString("en", { month: "long" })}`;
+  const regionName = say(REGIONS.find((r) => r.id === reg), lang);
+  const nameOf = (c) => (ur ? c.ur : c.en);
+  const chipList = (items, empty) => items.length ? (
+    <div className="cc-now-list">{items.slice(0, 14).map((r) => (
+      <button key={r.crop.id} type="button" className={myIds.has(r.crop.id) ? "is-mine" : ""} onClick={() => { setShow("all"); setGroup("all"); setQuery(""); setOpenId(r.crop.id); setTimeout(() => document.getElementById(`cc-${r.crop.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }}>
+        {myIds.has(r.crop.id) && <Star size={11} />}{nameOf(r.crop)}
+      </button>
+    ))}{items.length > 14 && <span className="cc-more">+{items.length - 14}</span>}</div>
+  ) : <p className="cc-empty">{empty}</p>;
 
   return (
     <>
-      <Topbar title={t("ptCropCalendarTitle")} subtitle={`${USER_DISTRICT} — ${USER_PROVINCE}`} />
-
-      <main className="farmer-page p-4 sm:p-8 space-y-6" dir={lang === "ur" ? "rtl" : "ltr"}>
-        <section className="farmer-page-hero">
-          <div className="farmer-hero-content">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <span className="farmer-hero-eyebrow"><Sparkles size={13} /> {t("calendarSeasonalPlanning")}</span>
-                <h2 className="farmer-hero-title">{t("calendarFor")} {USER_DISTRICT}</h2>
-                <p className="farmer-hero-copy">{t("calendarHeroBody")}</p>
-                <div className="farmer-hero-actions">
-                  <span className="farmer-hero-button"><MapPin size={14} /> {USER_PROVINCE}</span>
-                  <span className="farmer-hero-button"><CalendarDays size={14} /> {currentMonthName}</span>
-                </div>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center"><Sprout size={22} /></div>
+      <Topbar title={L("Crop calendar", "فصلوں کا کیلنڈر")} subtitle={L(`${CROPS.length} crops · ${regionName}`, `${CROPS.length} فصلیں · ${regionName}`)} />
+      <main className="p-4 sm:p-8 space-y-5 cc-page" dir={ur ? "rtl" : "ltr"}>
+        {/* ---------- this period ---------- */}
+        <section className="cc-hero">
+          <div className="cc-hero-top">
+            <div>
+              <p className="cc-kicker"><CalendarDays size={14} /> {L("Right now", "ابھی")}</p>
+              <h2>{periodLabel}</h2>
+              <p className="cc-place"><MapPin size={13} /> {profile.district ? `${profile.district} · ` : ""}{regionName}</p>
             </div>
-            <div className="farmer-hero-stats">
-              <div className="farmer-hero-stat"><span>{t("calendarCrops")}</span><strong>{crops.length}</strong></div>
-              <div className="farmer-hero-stat"><span>{t("calendarSowingNow")}</span><strong>{crops.filter((crop) => crop.sowingMonths.includes(currentMonth)).length}</strong></div>
-              <div className="farmer-hero-stat"><span>{t("calendarCurrentMonth")}</span><strong>{currentMonthName}</strong></div>
+            <label className="cc-region">
+              <span>{L("Region", "علاقہ")}</span>
+              <select value={reg} onChange={(e) => setRegion(e.target.value)} className="form-select">
+                {REGIONS.map((r) => <option key={r.id} value={r.id}>{say(r, lang)}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="cc-now">
+            <div className="cc-now-col tone-sow">
+              <p className="cc-now-h"><Sprout size={16} /> {L("Sow / plant now", "ابھی بوئیں / لگائیں")} <b>{now.start.length}</b></p>
+              {chipList(now.start, L("Nothing is due for sowing in these two weeks.", "ان دو ہفتوں میں بوائی کا وقت نہیں۔"))}
+              {now.late.length > 0 && <>
+                <p className="cc-late-h">{L("Still possible, but late (lower yield):", "ابھی ممکن مگر دیر سے (کم پیداوار):")}</p>
+                {chipList(now.late, "")}
+              </>}
+            </div>
+            <div className="cc-now-col tone-harvest">
+              <p className="cc-now-h"><Wheat size={16} /> {L("Harvest / pick now", "ابھی کٹائی / چنائی")} <b>{now.harvest.length}</b></p>
+              {chipList(now.harvest, L("No main harvest in these two weeks.", "ان دو ہفتوں میں بڑی کٹائی نہیں۔"))}
+            </div>
+            <div className="cc-now-col tone-soon">
+              <p className="cc-now-h"><CalendarDays size={16} /> {L("Coming in the next month", "اگلے مہینے میں")} <b>{now.soon.length}</b></p>
+              {chipList(now.soon, L("Nothing new starts next month.", "اگلے مہینے کچھ نیا شروع نہیں ہوتا۔"))}
             </div>
           </div>
         </section>
 
-        <Card scan>
-          <div className="flex flex-wrap items-center justify-between gap-5">
-            <div>
-              <p className="text-xs uppercase text-ink/40 font-medium">{t("calendarRegional")}</p>
-              <p className="font-display font-semibold mt-1">{USER_DISTRICT}</p>
-              <p className="text-sm text-ink/50 mt-1">{USER_PROVINCE}</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><CalendarDays size={19} className="text-primary" /></div>
-              <div>
-                <p className="text-xs uppercase text-ink/40 font-medium">{t("calendarCurrentMonth")}</p>
-                <p className="font-medium">{currentMonthName}</p>
-              </div>
-            </div>
+        {/* ---------- live weather + next month's rain ---------- */}
+        <section className="cc-weather">
+          <div className="cc-weather-head">
+            <h3><CloudSun size={18} /> {L("Weather for field work — next 7 days", "کھیت کے کام کے لیے موسم — اگلے 7 دن")}</h3>
+            {outlook && <span className="cc-outlook" style={{ "--tone": TONE[outlook.tone].color }}>{L("Next month:", "اگلا مہینہ:")} {say(outlook.short, lang)}</span>}
           </div>
-        </Card>
-
-        <Card>
-          <div className="flex gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Sprout size={17} className="text-primary" /></div>
-            <div>
-              <p className="font-medium text-sm">{t("calendarCurrentWindows")}</p>
-              <p className="text-sm text-ink/55 mt-1">
-                {crops.filter((crop) => crop.sowingMonths.includes(currentMonth)).length > 0
-                  ? crops.filter((crop) => crop.sowingMonths.includes(currentMonth)).map((crop) => text(crop, "crop")).join(lang === "ur" ? "، " : ", ")
-                  : t("calendarNoSowing")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        {crops.map((crop) => {
-          const sowingNow = crop.sowingMonths.includes(currentMonth);
-          return (
-            <Card key={crop.crop} className="farmer-form-card">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-display font-semibold">{text(crop, "crop")}</p>
-                    {sowingNow && <span className="text-[10px] uppercase tracking-wide font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700">{t("calendarSowingNowBadge")}</span>}
+          {weather === undefined ? (
+            <div className="skeleton h-20 rounded-xl" />
+          ) : weather ? (
+            <>
+              <div className="cc-days">
+                {weather.map((d) => (
+                  <div key={d.date} className="cc-day">
+                    <span>{new Date(`${d.date}T00:00:00`).toLocaleDateString(ur ? "ur-PK" : "en-GB", { weekday: "short" })}</span>
+                    {d.rainfallMm >= 1 ? <CloudRain size={18} /> : d.tempMin <= 2 ? <Snowflake size={18} /> : <Sun size={18} />}
+                    <b>{Math.round(d.tempMax)}°</b>
+                    <small>{Math.round(d.tempMin)}°</small>
+                    {d.rainfallMm >= 1 && <em>{Math.round(d.rainfallMm)} mm</em>}
                   </div>
-                  <p className="text-xs text-ink/40 mt-1">{USER_PROVINCE}</p>
-                </div>
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">{text(crop, "season")}</span>
+                ))}
               </div>
+              <ul className="cc-tips">
+                {weatherTips(weather, lang).map((t, i) => <li key={i} className={`tone-${t.tone}`}><t.icon size={16} /> {t.text}</li>)}
+              </ul>
+              <p className="cc-src">{L("Weather: Open-Meteo, updated every hour.", "موسم: Open-Meteo، ہر گھنٹے اپڈیٹ۔")}</p>
+            </>
+          ) : (
+            <p className="cc-empty">{L("Weather could not be loaded for your district right now.", "اس وقت آپ کے ضلع کا موسم لوڈ نہیں ہو سکا۔")}</p>
+          )}
+        </section>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 text-sm">
-                <CalendarItem icon={Sprout} label={t("calendarSowingWindow")} text={text(crop, "sowing")} />
-                <CalendarItem icon={CalendarDays} label={t("calendarHarvest")} text={text(crop, "harvest")} />
-                <CalendarItem icon={Droplets} label={t("calendarIrrigation")} text={text(crop, "irrigation")} />
-                <CalendarItem icon={Leaf} label={t("calendarFertilizer")} text={text(crop, "fertilizer")} />
-                <CalendarItem icon={ShieldAlert} label={t("calendarDiseaseWatch")} text={text(crop, "diseaseWatch")} />
+        {/* ---------- all crops ---------- */}
+        <section className="cc-list">
+          <div className="cc-list-head">
+            <h3>{L("All crops", "تمام فصلیں")}</h3>
+            <div className="cc-legend">
+              <span><i className="is-nursery" />{L("Nursery", "پنیری")}</span>
+              <span><i className="is-sow" />{L("Sow / plant", "بوائی")}</span>
+              <span><i className="is-harvest" />{L("Harvest", "کٹائی")}</span>
+              <span><i className="is-today" />{L("Today", "آج")}</span>
+            </div>
+          </div>
+          <div className="cc-filters">
+            <label className="cc-search"><Search size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L("Search a crop… e.g. wheat, گندم", "فصل تلاش کریں… مثلاً گندم")} /></label>
+            <div className="cc-tabs">
+              {[["all", L("All", "سب")], ["sow", L("Sow now / soon", "بوائی ابھی / جلد")], ["harvest", L("Harvest now", "کٹائی ابھی")], ...(myIds.size ? [["mine", L("My crops", "میری فصلیں")]] : [])].map(([k, l]) => (
+                <button key={k} type="button" className={show === k ? "is-on" : ""} onClick={() => setShow(k)}>{l}</button>
+              ))}
+            </div>
+            <div className="cc-tabs cc-groups">
+              <button type="button" className={group === "all" ? "is-on" : ""} onClick={() => setGroup("all")}><Leaf size={13} /> {L("All groups", "تمام اقسام")}</button>
+              {CROP_GROUPS.map((g) => <button key={g.id} type="button" className={group === g.id ? "is-on" : ""} onClick={() => setGroup(g.id)}>{ur ? g.ur : g.en}</button>)}
+            </div>
+          </div>
+          <div className="cc-rows">
+            {list.map(({ crop }) => (
+              <div key={crop.id} id={`cc-${crop.id}`}>
+                <CropRow crop={CROP_BY_ID[crop.id]} region={reg} today={today} lang={lang} mine={myIds.has(crop.id)} open={openId === crop.id} onToggle={() => setOpenId((o) => (o === crop.id ? null : crop.id))} />
               </div>
-            </Card>
-          );
-        })}
-
-        <Card>
-          <p className="text-xs text-ink/45 leading-relaxed">
-            {lang === "ur"
-              ? "فصل کے اوقات مقامی موسم، بلندی، فصل کی قسم اور کھیت کی حالت کے مطابق مختلف ہو سکتے ہیں۔ یہ کیلنڈر عمومی علاقائی رہنمائی دیتا ہے۔ حتمی بوائی، آبپاشی اور کھاد کے فیصلے مقامی زرعی ماہرین اور کھیت کی اصل حالت کے مطابق کریں۔"
-              : "Crop timing can vary with local climate, elevation, crop variety and field conditions. This calendar provides general regional guidance. Final sowing, irrigation and fertilizer decisions should follow local agricultural extension recommendations and field conditions."}
+            ))}
+            {!list.length && <p className="cc-empty">{L("No crop matches.", "کوئی فصل نہیں ملی۔")}</p>}
+          </div>
+          <p className="cc-src">
+            {L(
+              "Sowing times: Punjab Agriculture Department (AARI) and Sindh Agriculture Department tables, KP Agriculture Extension. Crops marked \"AgriWatch estimate\" follow common practice — check with your local agriculture office. Seasons are shifting with climate change; always follow this year's official advice.",
+              "بوائی کے اوقات: پنجاب محکمہ زراعت (AARI) اور سندھ محکمہ زراعت کے جدول، کے پی زرعی توسیع۔ جن فصلوں پر \"AgriWatch اندازہ\" لکھا ہے وہ عام رواج پر مبنی ہیں — اپنے مقامی زرعی دفتر سے تصدیق کریں۔ موسمیاتی تبدیلی سے اوقات بدل رہے ہیں؛ ہمیشہ اس سال کی سرکاری ہدایت پر عمل کریں۔",
+            )}
           </p>
-        </Card>
+        </section>
       </main>
     </>
-  );
-}
-
-function CalendarItem({ icon: Icon, label, text }) {
-  return (
-    <div>
-      <div className="flex items-center gap-1.5 mb-1">
-        <Icon size={14} className="text-primary" />
-        <p className="text-xs uppercase text-ink/40 font-medium">{label}</p>
-      </div>
-      <p className="text-ink/70 leading-relaxed">{text}</p>
-    </div>
   );
 }
