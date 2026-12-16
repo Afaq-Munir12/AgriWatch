@@ -1,12 +1,13 @@
 // Real outlines for tehsils and towns, so the map can draw a place's actual shape.
-//  * Tehsils: geoBoundaries Pakistan ADM3 (CC BY 4.0), simplified and matched to our
-//    577 tehsils by location, name and area (417 match well). Loaded only when needed.
+//  * Tehsils: all 577, from the same official boundaries the forecasts are computed over
+//    (OCHA/HDX COD-AB Pakistan, WFP SDI, 2022-09-02, CC BY-IGO; Earth Engine asset
+//    agriwatch_locations_v2), keyed by loc_id. Loaded only when needed.
 //  * Cities / towns: the town's outline from OpenStreetMap (Nominatim), fetched once and
 //    kept on the device. Many small towns have no outline on OpenStreetMap; then the map
 //    shows the 10 km circle the forecast actually uses.
 
 let tehsilPromise = null;
-/** Map loc_id → GeoJSON feature for every tehsil with a good outline. */
+/** Map loc_id → GeoJSON feature for every tehsil. */
 export function tehsilOutlines() {
   if (!tehsilPromise) {
     tehsilPromise = import("../assets/pakistan-tehsils.geo.json")

@@ -75,7 +75,13 @@ export function usualWords(pct) {
   return T("almost none of the usual", "نہ ہونے کے برابر");
 }
 
-// ---------- 1. next month's rain (rainfall-drought forecast) ----------
+// ---------- 1. the forecast month's rain (rainfall-drought forecast) ----------
+// The forecast for a month is issued at the start of that month, so it is "this month" for most of it.
+// Sentences name the month ("in December") so they stay right whatever the date.
+// en/ur: "December" or "this month"; inEn/inUr: "in December" / "دسمبر میں" or "this month" / "اس مہینے"
+const monthOf = (iso) => (iso
+  ? { en: monthName(iso, "en"), ur: monthName(iso, "ur"), inEn: `in ${monthName(iso, "en")}`, inUr: `${monthName(iso, "ur")} میں` }
+  : { en: "this month", ur: "یہ مہینہ", inEn: "this month", inUr: "اس مہینے" });
 export function nextMonthRain(row) {
   if (!row) return null;
   const g = Number(row.warning_group) || 0;
@@ -173,7 +179,7 @@ export function cropsNow(health, crop) {
   const title = h ? h.t : r.level ? T("Crops may come under stress", "فصلیں دباؤ میں آ سکتی ہیں") : T("No crop stress expected", "فصلوں پر دباؤ متوقع نہیں");
   const parts = [];
   if (h) parts.push(T(`Satellite check from ${monthName(health.month, "en")}.`, `${monthName(health.month, "ur")} کی سیٹلائٹ جانچ۔`));
-  if (r) parts.push(T(`Risk of crop stress next month: ${r.t.en}.`, `اگلے مہینے فصل پر دباؤ کا خطرہ: ${r.t.ur}۔`));
+  if (r) { const m = monthOf(crop.target_month); parts.push(T(`Risk of crop stress ${m.inEn}: ${r.t.en}.`, `${m.inUr} فصل پر دباؤ کا خطرہ: ${r.t.ur}۔`)); }
   return { level, tone, title, detail: { en: parts.map((x) => x.en).join(" "), ur: parts.map((x) => x.ur).join(" ") }, riskLevel: r?.level ?? null };
 }
 
@@ -188,6 +194,7 @@ export const STATUS = [
 
 export function overall({ forecast, drought, rain30, health, crop, role = "farmer" }) {
   const next = nextMonthRain(forecast);
+  const m = monthOf(forecast?.target_date);
   const past = lastMonths(drought);
   const recent = recentRain(rain30);
   const crops = role === "public" ? null : cropsNow(health, crop);
@@ -205,12 +212,12 @@ export function overall({ forecast, drought, rain30, health, crop, role = "farme
   else if (level === 3) headline = T("A very dry month is likely. Protect your crops and animals now.", "بہت خشک مہینے کا امکان ہے۔ ابھی اپنی فصلوں اور جانوروں کی حفاظت کریں۔");
   else if (level === 2 && n >= 2) headline = T("A drier month than usual is coming. Plan your water now.", "معمول سے زیادہ خشک مہینہ آ رہا ہے۔ ابھی سے پانی کی منصوبہ بندی کریں۔");
   else if (level === 2 && c >= 3) headline = T("Crops in your area are under stress. Check your fields.", "آپ کے علاقے میں فصلیں دباؤ میں ہیں۔ اپنے کھیت دیکھیں۔");
-  else if (level === 2) headline = T("It has been dry, and next month may be dry too. Save water.", "موسم خشک رہا ہے اور اگلا مہینہ بھی خشک ہو سکتا ہے۔ پانی بچائیں۔");
+  else if (level === 2) headline = T(`It has been dry, and ${m.en} may be dry too. Save water.`, `موسم خشک رہا ہے اور ${m.ur} بھی خشک ہو سکتا ہے۔ پانی بچائیں۔`);
   else if (level === 1 && n >= 1) headline = T("A dry month is possible. Be prepared, not alarmed.", "خشک مہینہ ممکن ہے۔ تیار رہیں، پریشان نہ ہوں۔");
-  else if (level === 1 && p >= 2) headline = T("The last few months were dry, but next month looks normal.", "پچھلے چند مہینے خشک رہے، مگر اگلا مہینہ معمول کے مطابق لگتا ہے۔");
+  else if (level === 1 && p >= 2) headline = T(`The last few months were dry, but ${m.en} looks normal.`, `پچھلے چند مہینے خشک رہے، مگر ${m.ur} معمول کے مطابق لگتا ہے۔`);
   else if (level === 1 && c >= 2) headline = T("Crops show some stress. Keep an eye on your fields.", "فصلوں پر کچھ دباؤ ہے۔ اپنے کھیتوں پر نظر رکھیں۔");
   else if (level === 1) headline = T("Recent rain was low. Use water carefully.", "حالیہ بارش کم رہی۔ پانی احتیاط سے استعمال کریں۔");
-  else headline = T("No drought expected next month.", "اگلے مہینے خشک سالی کا خطرہ نہیں۔");
+  else headline = T(`No drought expected ${m.inEn}.`, `${m.inUr} خشک سالی کا خطرہ نہیں۔`);
 
   // one supporting line that ties the cards together
   const bits = [];
@@ -279,7 +286,7 @@ export function mapReadings(detail, lang, showCrop) {
   if (!detail) return null;
   const out = [];
   const n = nextMonthRain(detail.forecast);
-  if (n) out.push({ k: lang === "ur" ? "اگلے مہینے کی بارش" : "Next month's rain", v: say(n.short, lang), c: TONE[n.tone].color });
+  if (n) { const m = monthOf(detail.forecast?.target_date); out.push({ k: lang === "ur" ? `${m.inUr} بارش` : `Rain ${m.inEn}`, v: say(n.short, lang), c: TONE[n.tone].color }); }
   const r = recentRain(detail.rain30);
   if (r) out.push({ k: lang === "ur" ? "پچھلے 30 دن" : "Last 30 days", v: say(r.title, lang), c: TONE[r.tone].color });
   const p = lastMonths(detail.drought);
@@ -289,4 +296,37 @@ export function mapReadings(detail, lang, showCrop) {
     if (c) out.push({ k: lang === "ur" ? "فصلیں" : "Crops", v: say(c.title, lang), c: TONE[c.tone].color });
   }
   return out;
+}
+
+// ---------- the "Listen" script ----------
+// One short spoken report per place: where, the overall picture, the four
+// readings and what to do. Built from the same sentences the screen shows,
+// so the voice never says anything the cards don't.
+const stop = (s, lang) => {
+  const t = String(s || "").trim();
+  if (!t) return "";
+  return /[.!?۔؟]$/.test(t) ? t : `${t}${lang === "ur" ? "۔" : "."}`;
+};
+
+export function spokenText({ o, steps = [], lang = "en", place = "", nextMonth = "", role = "farmer" }) {
+  const ur = lang === "ur";
+  const L = (en, u) => (ur ? u : en);
+  const part = (label, item) => (item ? [stop(`${label}: ${say(item.title, lang)}`, lang), stop(say(item.detail, lang), lang)] : []);
+  const ordinals = ur ? ["پہلا", "دوسرا", "تیسرا", "چوتھا", "پانچواں"] : ["First", "Second", "Third", "Fourth", "Fifth"];
+  return [
+    place ? L(`Here is the update for ${place}.`, `${place} کے لیے آج کی معلومات۔`) : L("Here is today's update.", "آج کی معلومات۔"),
+    stop(L(`Status: ${say(o.status.label, "en")}`, `حالت: ${say(o.status.label, "ur")}`), lang),
+    stop(say(o.headline, lang), lang),
+    stop(say(o.support, lang), lang),
+    ...part(nextMonth ? L(`Rain in ${nextMonth}`, `${nextMonth} میں بارش`) : L("Rain this month", "اس مہینے بارش"), o.next),
+    ...part(L("Rain in the last 30 days", "پچھلے 30 دن کی بارش"), o.recent),
+    ...part(L("The last 6 months", "پچھلے 6 مہینے"), o.past),
+    ...(role === "public" ? [] : part(L("Crops in your area", "آپ کے علاقے کی فصلیں"), o.crops)),
+    steps.length ? L("What you should do:", "آپ کو کیا کرنا چاہیے:") : "",
+    ...steps.map((a, i) => {
+      const t = say(a.text, lang);
+      return stop(ur ? `${ordinals[i] || i + 1}، ${t}` : `${ordinals[i] || i + 1}, ${t.charAt(0).toLowerCase()}${t.slice(1)}`, lang);
+    }),
+    L("This is a research forecast, not an official government alert.", "یہ تحقیقی پیش گوئی ہے، سرکاری الرٹ نہیں۔"),
+  ].filter(Boolean).join(" ");
 }

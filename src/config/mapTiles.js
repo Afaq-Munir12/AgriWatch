@@ -19,7 +19,7 @@ const CUSTOM_ATTR = import.meta.env.VITE_STREET_TILE_ATTRIBUTION || "© OpenStre
 
 const OSM = "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors";
 const MAPTILER = "&copy; <a href=\"https://www.maptiler.com/copyright/\">MapTiler</a> " + OSM;
-const NOTE = " · District outlines approximate";
+const NOTE = " · Boundaries: <a href=\"https://data.humdata.org/dataset/cod-ab-pak\">OCHA/HDX COD-AB</a> (CC BY-IGO)";
 
 export const hasMapKey = Boolean(KEY || CUSTOM_URL);
 

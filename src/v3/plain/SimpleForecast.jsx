@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudRain, CloudSun, Droplets, Eye, Flag, Info,
-  Leaf, Megaphone, PawPrint, Sprout, Square, Sun, Users, Volume2, Waves, Wrench, Package, History,
+  Leaf, Loader2, Megaphone, PawPrint, Sprout, Square, Sun, Users, Volume2, Waves, Wrench, Package, History,
 } from "lucide-react";
 import { useCurrentProfile } from "../../supabase/useCurrentProfile";
-import { TONE, actions, dayName, monthName, overall, say } from "./plainForecast";
+import { TONE, actions, dayName, monthName, overall, say, spokenText } from "./plainForecast";
+import { useSpeaker } from "./speech";
+import { urduName } from "./urduNames";
 import "../../styles/simple-forecast.css";
 
 const ACTION_ICON = {
@@ -30,44 +32,11 @@ function Tile({ icon: Icon, question, item, lang, when }) {
   );
 }
 
-function useSpeech(lang) {
-  const [voices, setVoices] = useState([]);
-  const [speaking, setSpeaking] = useState(false);
-  const supported = typeof window !== "undefined" && "speechSynthesis" in window;
-  useEffect(() => {
-    if (!supported) return undefined;
-    const load = () => setVoices(window.speechSynthesis.getVoices());
-    load();
-    window.speechSynthesis.addEventListener?.("voiceschanged", load);
-    return () => { window.speechSynthesis.removeEventListener?.("voiceschanged", load); window.speechSynthesis.cancel(); };
-  }, [supported]);
-  const voice = useMemo(() => {
-    const want = lang === "ur" ? /^ur/i : /^en/i;
-    return voices.find((v) => want.test(v.lang) && /PK|IN/i.test(v.lang)) || voices.find((v) => want.test(v.lang)) || null;
-  }, [voices, lang]);
-  // Urdu text read by an English voice is useless, so only offer it when a real voice exists.
-  const available = supported && (lang !== "ur" || Boolean(voice));
-  function speak(text) {
-    if (!available) return;
-    window.speechSynthesis.cancel();
-    if (speaking) { setSpeaking(false); return; }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice?.lang || (lang === "ur" ? "ur-PK" : "en-GB");
-    if (voice) u.voice = voice;
-    u.rate = 0.92;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.speak(u);
-  }
-  return { available, speaking, speak };
-}
-
 /**
  * Plain-language summary of one place for farmers and the public:
  * a one-line verdict, four "question → answer" cards and what to do.
  */
-export default function SimpleForecast({ row, extra, role = "farmer", lang = "en", placeName = "" }) {
+export default function SimpleForecast({ row, extra, role = "farmer", lang = "en", placeName = "", place = null }) {
   const ur = lang === "ur";
   const L = (en, u) => (ur ? u : en);
   const profile = useCurrentProfile(role === "public" ? "public" : "farmer");
@@ -78,10 +47,19 @@ export default function SimpleForecast({ row, extra, role = "farmer", lang = "en
   const steps = todo.filter((a) => a.icon !== "report").slice(0, o.level >= 2 ? 5 : 4);
   const tone = TONE[o.status.tone];
   const StatusIcon = STATUS_ICON[o.level];
-  const { available, speaking, speak } = useSpeech(lang);
+  const voice = useSpeaker(lang);
 
   const nextMonth = monthName(row?.target_date, lang);
-  const spoken = [say(o.headline, lang), say(o.support, lang), L("What to do:", "کیا کریں:"), ...steps.map((a) => say(a.text, lang))].filter(Boolean).join(" ");
+  // "راولپنڈی، ضلع راولپنڈی" / "Rawalpindi, Rawalpindi district" — every place is read out by its own name
+  const spokenPlace = useMemo(() => {
+    if (!place?.name) return placeName;
+    const n = (x) => (ur ? urduName(x) : x);
+    const bits = [n(place.name)];
+    if (place.district && place.level !== "district") bits.push(ur ? `ضلع ${n(place.district)}` : `${place.district} district`);
+    if (place.village) bits.unshift(n(place.village));
+    return bits.join(ur ? "، " : ", ");
+  }, [place, placeName, ur]);
+  const spoken = useMemo(() => spokenText({ o, steps, lang, place: spokenPlace, nextMonth, role }), [o, steps, lang, spokenPlace, nextMonth, role]);
 
   return (
     <section className="sf-wrap" aria-label={L("Your area today", "آج آپ کا علاقہ")}>
@@ -100,17 +78,17 @@ export default function SimpleForecast({ row, extra, role = "farmer", lang = "en
           <div className="sf-hero-foot">
             {nextMonth && <span>{L(`Forecast for ${nextMonth}`, `${nextMonth} کی پیش گوئی`)}</span>}
             {o.recent?.asOf && <span>{L(`Rain checked up to ${dayName(o.recent.asOf, lang)}`, `بارش ${dayName(o.recent.asOf, lang)} تک دیکھی گئی`)}</span>}
-            {available && (
-              <button type="button" className="sf-listen" onClick={() => speak(spoken)} aria-pressed={speaking}>
-                {speaking ? <Square size={14} /> : <Volume2 size={15} />} {speaking ? L("Stop", "روکیں") : L("Listen", "سنیں")}
-              </button>
-            )}
+            <button type="button" className="sf-listen" onClick={() => voice.speak(spoken)} aria-pressed={voice.state !== "idle"} aria-label={voice.state === "idle" ? L("Listen to this report", "یہ رپورٹ سنیں") : L("Stop", "روکیں")}>
+              {voice.state === "loading" ? <Loader2 size={15} className="sf-spin" /> : voice.state === "speaking" ? <Square size={14} /> : <Volume2 size={15} />}
+              {voice.state === "loading" ? L("Loading voice…", "آواز لوڈ ہو رہی ہے…") : voice.state === "speaking" ? L("Stop", "روکیں") : L("Listen", "سنیں")}
+            </button>
           </div>
+          {voice.note && <p className="sf-voice-note" role="status">{voice.note}</p>}
         </div>
       </div>
 
       <div className="sf-tiles">
-        <Tile icon={CloudRain} lang={lang} item={o.next} question={nextMonth ? L(`Rain in ${nextMonth}?`, `${nextMonth} میں بارش؟`) : L("Rain next month?", "اگلے مہینے بارش؟")} />
+        <Tile icon={CloudRain} lang={lang} item={o.next} question={nextMonth ? L(`Rain in ${nextMonth}?`, `${nextMonth} میں بارش؟`) : L("Rain this month?", "اس مہینے بارش؟")} />
         <Tile icon={Droplets} lang={lang} item={o.recent} question={L("Rain in the last 30 days", "پچھلے 30 دن کی بارش")} />
         <Tile icon={History} lang={lang} item={o.past} question={L("The last 6 months", "پچھلے 6 مہینے")} />
         {role !== "public" && <Tile icon={Sprout} lang={lang} item={o.crops} question={L("Crops in your area (satellite)", "آپ کے علاقے کی فصلیں (سیٹلائٹ)")} />}

@@ -111,3 +111,10 @@
 @keyframes sf-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tone) 45%, transparent); } 50% { box-shadow: 0 0 0 12px transparent; } }
 @keyframes sf-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sf-hero, .sf-tile, .sf-steps li, .sf-rays, .sf-hero-icon { animation: none !important; } }
+
+/* Listen button: loading spinner and "voice not available" note */
+.sf-spin { animation: sf-spin 0.9s linear infinite; }
+@keyframes sf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sf-spin { animation: none; } }
+.sf-listen[aria-pressed="true"] { background: color-mix(in oklab, var(--tone) 14%, var(--color-surface)); }
+.sf-voice-note { margin-top: 0.5rem; font-size: 0.8rem; color: var(--color-ink, #333); opacity: 0.75; }

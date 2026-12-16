@@ -17,8 +17,8 @@ export default function ForecastAccuracy() {
           <Card>
             <h2 className="font-display text-xl font-semibold">{ur ? "ہم اپنا ریکارڈ کیسے جانچتے ہیں" : "How we check ourselves"}</h2>
             <p className="text-sm text-ink/70 mt-2 leading-relaxed">{ur
-              ? "ہر مہینے ہم 1,340 علاقوں کے لیے بتاتے ہیں کہ اگلا مہینہ خشک ہو سکتا ہے یا نہیں۔ دو مہینے بعد، جب اصل بارش ناپی جا چکی ہو، ہم ہر پیش گوئی کو خود جانچتے ہیں۔"
-              : "Every month we say, for 1,340 areas, whether the next month may be dry. About two months later, when the real rain has been measured, we check every forecast automatically."}</p>
+              ? "ہر مہینے کے شروع میں ہم 1,340 علاقوں کے لیے بتاتے ہیں کہ وہ مہینہ خشک ہو سکتا ہے یا نہیں۔ دو مہینے بعد، جب اصل بارش ناپی جا چکی ہو، ہم ہر پیش گوئی کو خود جانچتے ہیں۔"
+              : "At the start of every month we say, for 1,340 areas, whether that month may be dry. About two months later, when the real rain has been measured, we check every forecast automatically."}</p>
           </Card>
           <LiveAccuracy models={["V3"]} simple lang={lang} />
         </main>

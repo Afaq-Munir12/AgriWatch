@@ -234,11 +234,11 @@ export default function CropCalendar() {
           </div>
         </section>
 
-        {/* ---------- live weather + next month's rain ---------- */}
+        {/* ---------- live weather + this month's rain forecast ---------- */}
         <section className="cc-weather">
           <div className="cc-weather-head">
             <h3><CloudSun size={18} /> {L("Weather for field work — next 7 days", "کھیت کے کام کے لیے موسم — اگلے 7 دن")}</h3>
-            {outlook && <span className="cc-outlook" style={{ "--tone": TONE[outlook.tone].color }}>{L("Next month:", "اگلا مہینہ:")} {say(outlook.short, lang)}</span>}
+            {outlook && <span className="cc-outlook" style={{ "--tone": TONE[outlook.tone].color }}>{L("Rain this month:", "اس مہینے بارش:")} {say(outlook.short, lang)}</span>}
           </div>
           {weather === undefined ? (
             <div className="skeleton h-20 rounded-xl" />

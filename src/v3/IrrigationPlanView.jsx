@@ -50,7 +50,7 @@ const T = {
   a_heat_do: { en: "Water early morning or evening and don't miss your turn.", ur: "صبح سویرے یا شام کو پانی دیں اور باری نہ چھوڑیں۔" },
   a_closure: { en: "Canal closing", ur: "نہر بند ہو رہی ہے" },
   a_drought: { en: "Dry month ahead — save water", ur: "خشک مہینہ آ رہا ہے — پانی بچائیں" },
-  a_drought_do: { en: "AgriWatch's forecast says drought is likely next month. The plan doesn't count on far-off rain. Use the tips below.", ur: "AgriWatch کی پیشگوئی کے مطابق اگلے مہینے خشک سالی کا امکان ہے۔ منصوبہ دور کی بارش پر بھروسہ نہیں کرتا۔ نیچے دی گئی تجاویز پر عمل کریں۔" },
+  a_drought_do: { en: "AgriWatch's forecast says drought is likely this month. The plan doesn't count on far-off rain. Use the tips below.", ur: "AgriWatch کی پیشگوئی کے مطابق اس مہینے خشک سالی کا امکان ہے۔ منصوبہ دور کی بارش پر بھروسہ نہیں کرتا۔ نیچے دی گئی تجاویز پر عمل کریں۔" },
   // tips
   tips: { en: "Ways to save water", ur: "پانی بچانے کے طریقے" },
   tip1: { en: "Water early morning or at night: less is lost to sun and wind.", ur: "صبح سویرے یا رات کو پانی دیں: دھوپ اور ہوا سے کم ضائع ہوتا ہے۔" },
@@ -275,7 +275,7 @@ export default function IrrigationPlanView({ plan, planNoRain, ml, lang, cur, pl
         <div className="iw-card-title"><Satellite size={18} aria-hidden="true" />{t("models")}</div>
         <div className="iw-signals">
           <Signal Icon={CloudDrizzle} tone={ml?.droughtWarning ? "amber" : "green"}
-            title={ur ? "اگلے مہینے کی بارش" : "Next month's rain"}
+            title={ur ? "اس مہینے کی بارش" : "This month's rain"}
             value={ml == null ? "…" : ml.droughtWarning ? (ur ? "خشک سالی کا امکان" : "Drought likely") : (ur ? "معمول کے قریب" : "No drought warning")}
             note={ml?.pDrought != null ? say(chanceWords(ml.pDrought), ur ? "ur" : "en") : ""}
             effect={ml?.droughtWarning ? (ur ? "7 دن بعد بارش نہیں گنی" : "Rain after day 7 not counted") : (ur ? "7 دن بعد بارش آدھی گنی" : "Rain after day 7 counted at half")} />

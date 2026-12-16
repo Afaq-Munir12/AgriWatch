@@ -25,7 +25,9 @@ async function loadRisk(signal) {
   const points = districts.map((l) => ({ lat: Number(l.lat), lon: Number(l.lon), p: byId.get(l.loc_id)?.p_drought ?? null, name: l.name }));
   const groups = [0, 0, 0, 0];
   points.forEach((p) => { if (p.p != null) groups[riskGroup(p.p)] += 1; });
-  return { points, month, districts: districts.length, groups };
+  // districts the model actually warns for (drought or severe), the same count the portals and NDMA map show
+  const warnings = districts.filter((l) => ["drought", "severe"].includes(byId.get(l.loc_id)?.warning_level)).length;
+  return { points, month, districts: districts.length, groups, warnings };
 }
 
 export default function Home3D({ onData, rtl = false }) {

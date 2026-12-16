@@ -204,7 +204,7 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [goTo]);
 
-  const warnCount = live ? live.groups[2] + live.groups[3] : 0;
+  const warnCount = live ? (live.warnings ?? live.groups[2] + live.groups[3]) : 0;
   const legend = [c("low"), c("watch"), c("warn"), c("high")];
 
   return (

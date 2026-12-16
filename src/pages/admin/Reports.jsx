@@ -71,7 +71,7 @@ export default function Reports() {
       <main className="p-4 sm:p-8 space-y-6 pdma-page" dir="ltr">
         <PdmaPageHero
           title="Drought situation reports"
-          copy="Built from AgriWatch's live data: next month's forecast, drought observed now, crop stress, the alerts NDMA sent and the complaints filed in the period. Download as PDF or CSV."
+          copy="Built from AgriWatch's live data: the monthly forecast, drought observed now, crop stress, the alerts NDMA sent and the complaints filed in the period. Download as PDF or CSV."
           stats={[
             { label: "Saved reports", value: loadingList ? "…" : saved.length },
             { label: "Scope", value: district },

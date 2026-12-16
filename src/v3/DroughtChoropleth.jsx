@@ -20,6 +20,7 @@ import { placeOutline, tehsilOutlines } from "./placeOutlines";
 import PlaceSearch from "../components/PlaceSearch";
 import { NOW as NOW_INFO, HEALTH as HEALTH_INFO, RAIN as RAIN_COLORS, RISK as CROP_RISK } from "./ForecastExtras";
 import { mapReadings } from "./plain/plainForecast";
+import { urduName } from "./plain/urduNames";
 
 // zoom levels where more detail appears
 const SUB_ZOOM = 8.5;   // NDMA: tehsils & towns of every district in view appear
@@ -95,19 +96,16 @@ function bboxOf(g) {
   }));
   return b;
 }
-const norm = (s) => String(s || "").toLowerCase().replace(/\b(district|subdivision|agency|tehsil)\b/g, "").replace(/[^a-z]/g, "");
-
-/** Attach every forecast row to the district outline it belongs to. */
+/** Attach every forecast row to its district outline. The outlines carry our own loc_id
+ *  (DIST_PK…), so a district matches by id and a tehsil or town by its dist_id; only a row
+ *  with neither falls back to the point it sits in. */
 function assignRows(geo, rows) {
-  const feats = geo.features.map((f) => ({ f, id: f.properties.id, key: norm(f.properties.name), bb: (f._bb ||= bboxOf(f.geometry)) }));
-  // Real districts win a name over old FR / agency strips ("Peshawar Subdivision" must not take Peshawar's forecast).
-  const minor = (x) => /\b(subdivision|agency)\b/i.test(x.f.properties.name);
-  const byName = new Map([...feats.filter(minor), ...feats.filter((x) => !minor(x))].map((x) => [x.key, x]));
+  const feats = geo.features.map((f) => ({ f, id: f.properties.id, bb: (f._bb ||= bboxOf(f.geometry)) }));
+  const byId = new Map(feats.map((x) => [x.id, x]));
   const groups = new Map();
   for (const r of rows) {
+    let hit = byId.get(r.loc_id) || byId.get(r.dist_id) || null;
     const lat = Number(r.lat), lon = Number(r.lon);
-    let hit = null;
-    if (!r.level || r.level === "district") hit = byName.get(norm(r.name)) || null;
     if (!hit && Number.isFinite(lat) && Number.isFinite(lon)) {
       hit = feats.find((x) => lon >= x.bb[0] && lon <= x.bb[2] && lat >= x.bb[1] && lat <= x.bb[3] && inGeom(lon, lat, x.f.geometry)) || null;
     }
@@ -116,13 +114,15 @@ function assignRows(geo, rows) {
     groups.get(hit.id).push(r);
   }
   const stats = new Map();
-  for (const [id, list] of groups) stats.set(id, summarize(list));
+  for (const [id, list] of groups) stats.set(id, summarize(list, id));
   return stats;
 }
 
-function summarize(list) {
+function summarize(list, id = null) {
   {
-    const primary = list.find((r) => r.level === "district") || null;
+    // The district's own row speaks for its outline; otherwise (a group of sub-areas) show the most serious.
+    const districts = list.filter((r) => r.level === "district");
+    const primary = (id && list.find((r) => r.loc_id === id)) || (districts.length === 1 ? districts[0] : null);
     const probs = list.map((r) => Number(r.p_drought)).filter(Number.isFinite);
     const groupsArr = list.map((r) => Number(r.warning_group) || 0);
     const spis = list.map(spiClass).filter((v) => v != null);
@@ -131,7 +131,7 @@ function summarize(list) {
       primary,
       n: list.length,
       group: primary ? Number(primary.warning_group) || 0 : Math.max(...groupsArr),
-      p: primary && Number.isFinite(Number(primary.p_drought)) ? Number(primary.p_drought) : probs.length ? probs.reduce((a, b) => a + b, 0) / probs.length : NaN,
+      p: primary && Number.isFinite(Number(primary.p_drought)) ? Number(primary.p_drought) : !probs.length ? NaN : districts.length > 1 ? Math.max(...probs) : probs.reduce((a, b) => a + b, 0) / probs.length,
       pMax: probs.length ? Math.max(...probs) : NaN,
       spi: primary ? spiClass(primary) : spis.length ? Math.max(...spis) : null,
       spiMin: Math.min(...list.map((r) => Number(r.predicted_spi)).filter(Number.isFinite)),
@@ -214,6 +214,7 @@ export default function DroughtChoropleth({
 }) {
   const ur = simple && lang === "ur";
   const tx = (en, u) => (ur ? u : en);
+  const nm = (name) => (ur ? urduName(name) : name);
   const levelName = (lv) => (lv === "tehsil" ? tx("Tehsil", "تحصیل") : lv === "settlement" ? tx("Town", "قصبہ") : tx("Area", "علاقہ"));
   const rv = (r, d) => (simple ? "" : rowVal(r, d));
   const colors = riskColors;
@@ -282,7 +283,7 @@ export default function DroughtChoropleth({
   const dataKey = useMemo(() => valid.map((r) => r.loc_id).join("|").length + ":" + valid.length + ":" + (valid[0]?.loc_id || ""), [valid]);
 
   // keep latest values for Leaflet event handlers
-  state.current = { ...state.current, stats, mode, selected, onPick, basemap, colors, labels, tx };
+  state.current = { ...state.current, stats, mode, selected, onPick, basemap, colors, labels, tx, nm };
 
   const styleFor = useCallback((feature) => {
     const { stats: st, mode: md, selected: sel, basemap: bm, colors: cs, isolate } = state.current;
@@ -420,7 +421,7 @@ export default function DroughtChoropleth({
         : md === "spi" ? `SPI condition: ${s.spi == null ? "—" : SPI_LABELS[s.spi]}`
         : state.current.labels?.[s.group] ?? labels[s.group];
       const tt = state.current.tx || ((en) => en);
-      return `<div class="aw-tip-name">${escapeHtml(feature.properties.name)}</div><div class="aw-tip-val"><i style="background:${colorFor(s, md, state.current.colors)}"></i>${val}</div><div class="aw-tip-hint">${!s ? escapeHtml(feature.properties.province || "") : state.current.selected === id && (mapRef.current?.getZoom() || 0) >= CITY_ZOOM - 1 ? tt("Click a town or its area to see its readings", "قصبے یا اس کے علاقے پر ٹیپ کریں") : tt("Click to zoom in", "قریب سے دیکھنے کے لیے ٹیپ کریں")}</div>`;
+      return `<div class="aw-tip-name">${escapeHtml((state.current.nm || ((x) => x))(feature.properties.name))}</div><div class="aw-tip-val"><i style="background:${colorFor(s, md, state.current.colors)}"></i>${val}</div><div class="aw-tip-hint">${!s ? escapeHtml(feature.properties.province || "") : state.current.selected === id && (mapRef.current?.getZoom() || 0) >= CITY_ZOOM - 1 ? tt("Click a town or its area to see its readings", "قصبے یا اس کے علاقے پر ٹیپ کریں") : tt("Click to zoom in", "قریب سے دیکھنے کے لیے ٹیپ کریں")}</div>`;
     }, { sticky: true, direction: "top", offset: [0, -8], className: "aw-map-tip", opacity: 1 });
   }, [selectDistrict, styleFor]);
 
@@ -591,6 +592,7 @@ export default function DroughtChoropleth({
   }, [stats, geo, national]);
 
   const counts = useMemo(() => {
+    // one outline per district, so count outlines; fall back to the rows if an outline holds several districts
     const c = labels.map(() => 0);
     stats.forEach((s) => { c[s.group] = (c[s.group] || 0) + 1; });
     return c;
@@ -730,7 +732,7 @@ export default function DroughtChoropleth({
         {/* the picked town / tehsil: its condition, right on the map */}
         {focusPlace && (
           <div className="aw-focus-card" key={focusPlace.loc_id} style={{ "--c": rowColor(focusPlace, mode, colors) }}>
-            <p className="aw-focus-kicker">{levelName(focusPlace.level)}{selFeature ? tx(` · ${selFeature.properties.name} district`, ` · ضلع ${selFeature.properties.name}`) : ""}</p>
+            <p className="aw-focus-kicker">{levelName(focusPlace.level)}{selFeature ? tx(` · ${selFeature.properties.name} district`, ` · ضلع ${nm(selFeature.properties.name)}`) : ""}</p>
             <h5>{focusPlace.name}</h5>
             {focusPlace._noValues ? null : (
               <>
@@ -802,7 +804,7 @@ export default function DroughtChoropleth({
             <div className="aw-panel-top" style={{ "--c": colorFor(sel, mode, colors) }}>
               <div className="min-w-0">
                 <p className="aw-panel-kicker"><MapPin size={12} /> {sel?.province || selFeature.properties.province || "Pakistan"}</p>
-                <h4>{selFeature.properties.name}</h4>
+                <h4>{nm(selFeature.properties.name)}</h4>
               </div>
               {national && <button className="aw-panel-x" onClick={resetView} aria-label="Close district"><X size={16} /></button>}
             </div>
@@ -851,7 +853,7 @@ export default function DroughtChoropleth({
           </aside>
         )}
       </div>
-      {simple ? <p className="text-[11px] text-ink/45 mt-3">{tx("Map borders are approximate. This is AgriWatch's forecast, not an official warning — follow PMD and PDMA for official alerts.", "نقشے کی حدود تقریبی ہیں۔ یہ AgriWatch کی پیش گوئی ہے، سرکاری وارننگ نہیں — سرکاری الرٹس کے لیے PMD اور PDMA پر عمل کریں۔")} Tehsil borders: geoBoundaries (CC BY 4.0); town outlines: © OpenStreetMap contributors.</p> : <p className="text-[11px] text-ink/45 mt-3">District outlines are approximate and for visualisation only. Tehsil borders: geoBoundaries (CC BY 4.0); town outlines: © OpenStreetMap contributors. {modes.includes("probability") ? "Colours come from the monthly forecast; this is a research forecast, not an official alert." : "Colours show measured rainfall (SPI-6 from NASA IMERG satellite data); for official drought declarations follow PMD / NDMA."}</p>}
+      {simple ? <p className="text-[11px] text-ink/45 mt-3">{tx("Borders: official district and tehsil boundaries (OCHA/HDX, 2022), shown simplified. This is AgriWatch's forecast, not an official warning — follow PMD and PDMA for official alerts.", "حدود: ضلع اور تحصیل کی سرکاری حدود (OCHA/HDX، 2022)، سادہ شکل میں۔ یہ AgriWatch کی پیش گوئی ہے، سرکاری وارننگ نہیں — سرکاری الرٹس کے لیے PMD اور PDMA پر عمل کریں۔")} Town outlines: © OpenStreetMap contributors.</p> : <p className="text-[11px] text-ink/45 mt-3">District and tehsil borders: Pakistan Subnational Administrative Boundaries (COD-AB), WFP SDI via OCHA/HDX, 2022-09-02, CC BY-IGO: the same areas the forecasts are computed over, simplified for the web. Town outlines: © OpenStreetMap contributors. {modes.includes("probability") ? "Colours come from the monthly forecast; this is a research forecast, not an official alert." : "Colours show measured rainfall (SPI-6 from NASA IMERG satellite data); for official drought declarations follow PMD / NDMA."}</p>}
     </section>
   );
 }

@@ -14,12 +14,14 @@ import { basemapLayer } from "../config/mapTiles";
 import "./guest.css";
 
 // The four preview cities: the settlement-level location and the district outline to light up.
+// districts: the outlines (by loc_id) that light up for each city — Karachi is six districts
+const cityOf = (f) => CITIES.find((c) => c.districts.includes(f.properties.id));
 const CITIES = [
   // on phones the label goes under the pin, so it isn't cut off at the screen's right edge
-  { key: "rawalpindi", name: "Rawalpindi", ur: "راولپنڈی", province: "Punjab", fallbackId: "CITY_1166993", lat: 33.597, lon: 73.048, narrowSide: "bottom" },
-  { key: "peshawar", name: "Peshawar", ur: "پشاور", province: "Khyber Pakhtunkhwa", fallbackId: "CITY_1168197", lat: 34.008, lon: 71.578, side: "left" },
-  { key: "quetta", name: "Quetta", ur: "کوئٹہ", province: "Balochistan", fallbackId: "CITY_1167528", lat: 30.184, lon: 67.001 },
-  { key: "karachi", name: "Karachi", ur: "کراچی", province: "Sindh", fallbackId: "CITY_1174872", lat: 24.861, lon: 67.01 },
+  { key: "rawalpindi", districts: ["DIST_PK630"], name: "Rawalpindi", ur: "راولپنڈی", province: "Punjab", fallbackId: "CITY_1166993", lat: 33.597, lon: 73.048, narrowSide: "bottom" },
+  { key: "peshawar", districts: ["DIST_PK528"], name: "Peshawar", ur: "پشاور", province: "Khyber Pakhtunkhwa", fallbackId: "CITY_1168197", lat: 34.008, lon: 71.578, side: "left" },
+  { key: "quetta", districts: ["DIST_PK226"], name: "Quetta", ur: "کوئٹہ", province: "Balochistan", fallbackId: "CITY_1167528", lat: 30.184, lon: 67.001 },
+  { key: "karachi", districts: ["DIST_PK702", "DIST_PK704", "DIST_PK712", "DIST_PK714", "DIST_PK721", "DIST_PK729"], name: "Karachi", ur: "کراچی", province: "Sindh", fallbackId: "CITY_1174872", lat: 24.861, lon: 67.01 },
 ];
 const labelOffset = (side) => (side === "left" ? [-10, 0] : side === "bottom" ? [0, 10] : [10, 0]);
 const LEVELS = [
@@ -31,9 +33,9 @@ const NOW = { normal: ["No drought", "خشک سالی نہیں"], wet: ["Wetter 
 
 const T = {
   kicker: { en: "Guest preview · live data", ur: "مہمان پیش نظارہ · براہِ راست ڈیٹا" },
-  title: { en: "Next month's drought outlook for four major cities", ur: "چار بڑے شہروں کے لیے اگلے مہینے کی خشک سالی کی پیشگوئی" },
+  title: { en: "This month's drought outlook for four major cities", ur: "چار بڑے شہروں کے لیے اس مہینے کی خشک سالی کی پیشگوئی" },
   body: { en: "These are the same live forecasts AgriWatch makes every month for all 1,340 locations in Pakistan. Pick a city on the map or below.", ur: "یہ وہی براہِ راست پیشگوئیاں ہیں جو AgriWatch ہر ماہ پاکستان کے 1,340 مقامات کے لیے بناتا ہے۔ نقشے پر یا نیچے شہر چنیں۔" },
-  chance: { en: "chance of drought next month", ur: "اگلے مہینے خشک سالی کا امکان" },
+  chance: { en: "chance of a drought month", ur: "خشک مہینے کا امکان" },
   now: { en: "Right now", ur: "ابھی" },
   rain: { en: "Rain, last 30 days", ur: "پچھلے 30 دن کی بارش" },
   ofNormal: { en: "of normal", ur: "معمول کا" },
@@ -104,14 +106,14 @@ export default function GuestDashboard() {
 
   // outline style: the four preview districts glow in their risk colour, the rest stay dim and locked
   const styleFor = (f) => {
-    const city = CITIES.find((c) => c.key === f.properties.id);
+    const city = cityOf(f);
     if (!city) return { color: "rgba(183,240,140,.22)", weight: 0.6, fillColor: "#0c1f14", fillOpacity: 0.55 };
     const lv = levelOf(city.key);
     const col = lv == null ? "#8fce5b" : LEVELS[lv].color;
     return { color: col, weight: sel === city.key ? 3 : 2, fillColor: col, fillOpacity: sel === city.key ? 0.55 : 0.38 };
   };
   const onEach = (f, layer) => {
-    const city = CITIES.find((c) => c.key === f.properties.id);
+    const city = cityOf(f);
     if (city) {
       layer.on({ click: () => pick(city) });
       return;

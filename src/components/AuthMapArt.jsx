@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { normKey } from "../services/locationService";
 
 let geoPromise = null;
-const loadGeo = () => (geoPromise ||= import("../assets/pakistan-districts.geo.json").then((m) => m.default || m));
+const loadGeo = () => (geoPromise ||= import("../assets/pakistan-districts-lite.geo.json").then((m) => m.default || m));
 
 const W = 420, H = 440;
 const LON0 = 60.7, LON1 = 77.9, LAT0 = 23.5, LAT1 = 37.2;

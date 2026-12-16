@@ -225,7 +225,7 @@ export default function Awareness() {
 
               <div className="text-end">
                 <p className="text-xs uppercase text-ink/40 font-medium">
-                  {lang === "ur" ? "اگلے مہینے خشکی کا امکان" : "Chance of a dry month next month"}
+                  {lang === "ur" ? "اس مہینے خشکی کا امکان" : "Chance of a dry month this month"}
                 </p>
 
                 <p className="font-display text-xl font-semibold mt-1">

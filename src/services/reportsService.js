@@ -55,7 +55,7 @@ export async function buildReport({ district = ALL, from, to, signal }) {
   const inScope = (rows) => (national ? rows : rows.filter((r) => sameDistrict(r.name, district)));
   const inPeriod = (d) => { const day = String(d || "").slice(0, 10); return day >= from && day <= to; };
 
-  // --- forecast (next month) ---
+  // --- forecast (the month it was issued for) ---
   const fc = inScope(rain.items);
   const forecast = {
     month: rain.month,
@@ -176,7 +176,7 @@ export function reportToCsv(ref, s) {
   row("AgriWatch drought situation report", ref);
   row("Scope", s.scope); row("Period", `${s.period.from} to ${s.period.to}`); row("Generated", s.generated_at);
   row();
-  row("NEXT MONTH'S RAINFALL-DROUGHT FORECAST", s.forecast.month);
+  row("RAINFALL-DROUGHT FORECAST FOR THE MONTH", s.forecast.month);
   row("Locations", s.forecast.locations); row("Drought warnings", s.forecast.drought_warnings); row("Severe warnings", s.forecast.severe_warnings);
   row("District", "Province", "Drought chance %", "Predicted SPI", "Level");
   s.forecast.top.forEach((r) => row(r.district, r.province, r.chance_pct, r.spi, r.level));
@@ -245,7 +245,7 @@ th{background:#eef5ea}.chip{display:inline-block;border:1px solid #dcdcd2;border
 <button class="noprint" onclick="window.print()" style="float:right;padding:8px 14px">Save as PDF / Print</button>
 <h1>AgriWatch drought situation report</h1>
 <p class="meta">${esc(ref)} · Scope: <b>${esc(s.scope)}</b> · Period: ${esc(s.period.from)} to ${esc(s.period.to)} · Generated ${esc(new Date(s.generated_at).toLocaleString())}</p>
-<h2>Next month's rainfall-drought forecast (${esc(String(s.forecast.month || "").slice(0, 7))})</h2>
+<h2>Rainfall-drought forecast for ${esc(String(s.forecast.month || "").slice(0, 7))}</h2>
 <div class="kpis"><div class="kpi">Locations<b>${s.forecast.locations}</b></div><div class="kpi">Drought warnings<b>${s.forecast.drought_warnings}</b></div><div class="kpi">Severe warnings<b>${s.forecast.severe_warnings}</b></div></div>
 ${table(["District", "Province", "Drought chance %", "Predicted SPI", "Level"], s.forecast.top.map((r) => [r.district, r.province, r.chance_pct, r.spi, r.level]))}
 ${s.drought_now ? `<h2>Drought now, observed (${esc(String(s.drought_now.month || "").slice(0, 7))})</h2>

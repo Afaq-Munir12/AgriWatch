@@ -89,7 +89,7 @@ export function DroughtNowCard({ drought, lang }) {
             <SpiScale spi={drought.spi_6} label="SPI-6 (last 6 months)" />
             <SpiScale spi={drought.spi_3} label="SPI-3 (last 3 months)" />
           </div>
-          <p className="aw-cond-note sm:col-span-2"><Info size={13} />Standardized Precipitation Index (WMO method) from NASA GPM IMERG satellite rainfall, compared with the same months in 2001–2020. −0.5 to −1 is a drought watch; −1 or lower is drought; −1.5 severe; −2 extreme. This shows what has already happened; the forecast above is about next month.</p>
+          <p className="aw-cond-note sm:col-span-2"><Info size={13} />Standardized Precipitation Index (WMO method) from NASA GPM IMERG satellite rainfall, compared with the same months in 2001–2020. −0.5 to −1 is a drought watch; −1 or lower is drought; −1.5 severe; −2 extreme. This shows what has already happened; the forecast above is for the month it names.</p>
         </div>
       )}
     </Card>

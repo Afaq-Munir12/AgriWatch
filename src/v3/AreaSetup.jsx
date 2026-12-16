@@ -10,8 +10,11 @@ import { saveMyArea } from "./api";
 
 const tx = (ur, en, u) => (ur ? u : en);
 
+import { urduName } from "./plain/urduNames";
+
 export default function AreaSetup({ role, items, districtId, lang, onSaved, onLater }) {
   const ur = lang === "ur";
+  const nm = (name) => (ur ? urduName(name) : name);
   const district = items.find((r) => r.loc_id === districtId);
   const tehsils = useMemo(() => items.filter((r) => r.level === "tehsil" && r.dist_id === districtId).sort((a, b) => a.name.localeCompare(b.name)), [items, districtId]);
   const [tehsil, setTehsil] = useState(null);
@@ -41,7 +44,7 @@ export default function AreaSetup({ role, items, districtId, lang, onSaved, onLa
         <span className="loc-summary-icon"><MapPin size={16} /></span>
         <div>
           <h3>{tx(ur, "Choose your exact area", "اپنا درست علاقہ منتخب کریں")}</h3>
-          <p>{tx(ur, `Your account has ${district.name} district. Pick your tehsil and nearest town so your forecasts are for your own area. You only need to do this once.`, `آپ کے اکاؤنٹ میں ضلع ${district.name} ہے۔ اپنی تحصیل اور قریبی قصبہ منتخب کریں تاکہ پیش گوئی آپ کے اپنے علاقے کی ہو۔ یہ صرف ایک بار کرنا ہے۔`)}</p>
+          <p>{tx(ur, `Your account has ${district.name} district. Pick your tehsil and nearest town so your forecasts are for your own area. You only need to do this once.`, `آپ کے اکاؤنٹ میں ضلع ${nm(district.name)} ہے۔ اپنی تحصیل اور قریبی قصبہ منتخب کریں تاکہ پیش گوئی آپ کے اپنے علاقے کی ہو۔ یہ صرف ایک بار کرنا ہے۔`)}</p>
         </div>
       </div>
 
@@ -53,7 +56,7 @@ export default function AreaSetup({ role, items, districtId, lang, onSaved, onLa
           </button>
           {tehsils.map((t) => (
             <button type="button" key={t.loc_id} className={`loc-chip ${tehsil?.loc_id === t.loc_id ? "is-on" : ""}`} onClick={() => { setTehsil(t); setTown(null); }}>
-              {tehsil?.loc_id === t.loc_id && <Check size={13} />}{t.name}
+              {tehsil?.loc_id === t.loc_id && <Check size={13} />}{nm(t.name)}
             </button>
           ))}
         </div>
@@ -64,11 +67,11 @@ export default function AreaSetup({ role, items, districtId, lang, onSaved, onLa
           <label className="auth-label flex items-center gap-1.5"><Building2 size={12} /> {tx(ur, "Nearest town (optional)", "قریبی قصبہ (اختیاری)")}</label>
           <div className="loc-chips loc-chips-scroll" role="radiogroup">
             <button type="button" className={`loc-chip loc-chip-area ${!town ? "is-on" : ""}`} onClick={() => setTown(null)}>
-              {!town && <Check size={13} />}{tehsil ? tx(ur, `Whole ${tehsil.name} tehsil`, `پوری ${tehsil.name} تحصیل`) : tx(ur, "No specific town", "کوئی خاص قصبہ نہیں")}
+              {!town && <Check size={13} />}{tehsil ? tx(ur, `Whole ${tehsil.name} tehsil`, `پوری ${nm(tehsil.name)} تحصیل`) : tx(ur, "No specific town", "کوئی خاص قصبہ نہیں")}
             </button>
             {towns.map((t) => (
               <button type="button" key={t.loc_id} className={`loc-chip ${town?.loc_id === t.loc_id ? "is-on" : ""}`} onClick={() => setTown(t)}>
-                {town?.loc_id === t.loc_id && <Check size={13} />}{t.name}
+                {town?.loc_id === t.loc_id && <Check size={13} />}{nm(t.name)}
               </button>
             ))}
           </div>
@@ -79,7 +82,7 @@ export default function AreaSetup({ role, items, districtId, lang, onSaved, onLa
         <span className="loc-summary-icon"><MapPin size={16} /></span>
         <div className="min-w-0">
           <p className="loc-summary-kicker">{town ? tx(ur, "Town forecast", "قصبے کی پیش گوئی") : tehsil ? tx(ur, "Tehsil forecast", "تحصیل کی پیش گوئی") : tx(ur, "District forecast", "ضلعی پیش گوئی")}</p>
-          <p className="loc-summary-name">{[town?.name, tehsil?.name, district.name, district.province].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ")}</p>
+          <p className="loc-summary-name">{[town?.name, tehsil?.name, district.name, district.province].filter((x, i, a) => x && a.indexOf(x) === i).map(nm).join(" · ")}</p>
         </div>
       </div>
 
