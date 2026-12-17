@@ -35,7 +35,8 @@ const dict = {
   navHome: { en: "Home", ur: "ہوم" },
   navAccuracy: { en: "Forecast accuracy", ur: "پیش گوئی کی درستگی" },
   navCropRecommendations: { en: "Crop Recommendations", ur: "فصل کی تجاویز" },
-  navIrrigationPlan: { en: "Irrigation schedule", ur: "آبپاشی کا شیڈول" },
+  navIrrigationScheduler: { en: "Irrigation", ur: "آبپاشی" },
+  navIrrigationPlan: { en: "Seasonal schedule", ur: "موسمی شیڈول" },
   navYieldRisk: { en: "Expected Yield", ur: "متوقع پیداوار" },
   navCropCalendar: { en: "Crop Calendar", ur: "فصل کیلنڈر" },
 

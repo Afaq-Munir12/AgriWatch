@@ -11,6 +11,7 @@ import {
 const navItems = [
   { to: "", labelKey: "navHome", icon: LayoutDashboard },
   { to: "/crops", labelKey: "navCropRecommendations", icon: Sprout },
+  { to: "/irrigation", labelKey: "navIrrigationScheduler", icon: Droplets },
   { to: "/schedule", labelKey: "navIrrigationPlan", icon: CalendarClock },
   { to: "/yield-risk", labelKey: "navYieldRisk", icon: TrendingDown },
   { to: "/alerts", labelKey: "navAlerts", icon: Bell },
@@ -23,7 +24,7 @@ const navItems = [
 // Bottom tab bar on phones: the most-used pages (the rest are under "More").
 const TABS = [
   { to: "", icon: LayoutDashboard, en: "Home", ur: "ہوم" },
-  { to: "/schedule", icon: CalendarClock, en: "Irrigation", ur: "آبپاشی" },
+  { to: "/irrigation", icon: Droplets, en: "Irrigation", ur: "آبپاشی" },
   { to: "/crops", icon: Sprout, en: "Crops", ur: "فصلیں" },
   { to: "/alerts", icon: Bell, en: "Alerts", ur: "الرٹس" },
 ];

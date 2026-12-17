@@ -27,7 +27,8 @@ const pagesByBase = {
   "/farmer": [
     { label: "Home", to: "", icon: LayoutDashboard },
     { label: "Crop Recommendations", to: "/crops", icon: Sprout },
-    { label: "Irrigation Schedule", to: "/schedule", icon: CalendarClock },
+    { label: "Irrigation (AI advisor)", to: "/irrigation", icon: Droplets },
+    { label: "Seasonal schedule", to: "/schedule", icon: CalendarClock },
     { label: "Expected Yield", to: "/yield-risk", icon: TrendingDown },
     { label: "Alerts", to: "/alerts", icon: Bell },
     { label: "Complaints", to: "/complaints", icon: FileWarning },

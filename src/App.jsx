@@ -40,6 +40,7 @@ const AdminSettings = lazyPage(() => import("./pages/admin/Settings"));
 import FarmerLayout from "./layouts/FarmerLayout";
 const FarmerHome = lazyPage(() => import("./pages/farmer/FarmerHome"));
 const CropRecommendations = lazyPage(() => import("./pages/farmer/CropRecommendations"));
+const IrrigationAgent = lazyPage(() => import("./v3/irrigation-agent/IrrigationAgent"));
 const IrrigationPlanner = lazyPage(() => import("./v3/IrrigationPlanner"));
 const YieldRisk = lazyPage(() => import("./pages/farmer/YieldRisk"));
 const FarmerAlerts = lazyPage(() => import("./pages/farmer/FarmerAlerts"));
@@ -147,10 +148,8 @@ export default function App() {
             <Route path="/farmer" element={<FarmerHome />} />
             <Route path="/farmer/district/:id" element={<DistrictDetail />} />
             <Route path="/farmer/crops" element={<CropRecommendations />} />
-            {/* Water calculator and forecast accuracy were removed from the farmer portal:
-                old links and bookmarks land on the irrigation schedule / home instead. */}
-            <Route path="/farmer/irrigation" element={<Navigate to="/farmer/schedule" replace />} />
-            <Route path="/farmer/water" element={<Navigate to="/farmer/schedule" replace />} />
+            <Route path="/farmer/irrigation" element={<IrrigationAgent />} />
+            <Route path="/farmer/water" element={<IrrigationAgent />} />
             <Route path="/farmer/schedule" element={<IrrigationPlanner />} />
             <Route path="/farmer/yield-risk" element={<YieldRisk />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />

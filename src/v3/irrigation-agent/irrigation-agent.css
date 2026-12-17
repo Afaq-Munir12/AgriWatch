@@ -1,0 +1,58 @@
+/* Irrigation agent page (src/v3/irrigation-agent). Logical properties so Urdu (RTL) mirrors. */
+.aw-ia { display:grid; gap:16px; }
+.aw-ia-grid { display:grid; gap:16px; grid-template-columns:minmax(0, 1fr); }
+@media (min-width: 1024px) { .aw-ia-grid { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); } }
+.aw-ia-col { display:grid; gap:12px; align-content:start; }
+.aw-ia-h2 { display:flex; gap:8px; align-items:center; font-size:17px; font-weight:800; color:#1f4f27; margin:4px 0 6px; }
+.aw-ia-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); }
+.aw-ia-form .aw-ia-h2, .aw-ia-form .aw-ia-error, .aw-ia-form .aw-ia-actions { grid-column:1 / -1; }
+.aw-ia-field { display:grid; gap:4px; font-size:14px; font-weight:700; color:#33473a; }
+.aw-ia-field input, .aw-ia-field select, .aw-ia-farmbar select { border:1px solid #d9ddd0; border-radius:10px; padding:9px 10px; font-weight:500; background:#fff; color:#1d2a20; }
+.aw-ia-field small { font-weight:500; color:#6b766c; }
+.aw-ia-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.aw-ia-primary, .aw-ia-secondary { display:inline-flex; gap:6px; align-items:center; border-radius:12px; padding:9px 14px; font-weight:700; font-size:14px; }
+.aw-ia-primary { background:#1f5f32; color:#fff; }
+.aw-ia-primary:disabled { opacity:.6; }
+.aw-ia-secondary { border:1px solid #d9ddd0; background:#fff; color:#1f4f27; }
+.aw-ia-farmbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.aw-ia-error, .aw-ia-error-card { color:#8a2d1c; }
+.aw-ia-error-card { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.aw-ia-loading { display:grid; place-items:center; padding:28px; color:#1f5f32; }
+.aw-ia-spin { animation:aw-ia-spin 1s linear infinite; }
+@keyframes aw-ia-spin { to { transform:rotate(360deg); } }
+.aw-ia-day { display:grid; gap:6px; padding:12px; border:1px solid #e3e6dc; border-radius:14px; background:#fff; }
+.aw-ia-day.is-today { border:0; padding:0; }
+.aw-ia-day.is-today .aw-ia-pill { font-size:20px; padding:6px 14px; }
+.aw-ia-day-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.aw-ia-conf { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#8a6d1f; background:#f6edd2; border-radius:8px; padding:2px 6px; }
+.aw-ia-conf.is-firm { color:#1f5f32; background:#e4f0df; }
+.aw-ia-pill { justify-self:start; border-radius:999px; padding:3px 10px; font-weight:800; font-size:14px; }
+.aw-ia-pill.tone-go { background:#d9ecf7; color:#114a6b; }
+.aw-ia-pill.tone-rest { background:#e8efe2; color:#2c5130; }
+.aw-ia-pill.tone-wait { background:#f6edd2; color:#6d5512; }
+.aw-ia-pill.tone-warn { background:#f8e1d8; color:#8a2d1c; }
+.aw-ia-amount { font-weight:700; color:#1d2a20; margin:0; }
+.aw-ia-reason { color:#33473a; margin:0; }
+.aw-ia-small { font-size:13px; color:#6b766c; margin:0; }
+.aw-ia-note { display:flex; gap:6px; align-items:flex-start; font-size:14px; color:#6d5512; background:#fbf6e6; border-radius:12px; padding:10px 12px; margin:0; }
+.aw-ia-week { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+.aw-ia-chat { display:grid; gap:12px; }
+.aw-ia-answer { display:grid; gap:6px; border-top:1px solid #eceee6; padding-top:10px; }
+.aw-ia-answer p { margin:0; }
+.aw-ia-q { font-weight:700; color:#1f4f27; }
+.aw-ia-follow { display:flex; flex-wrap:wrap; gap:6px; }
+.aw-ia-follow button { border:1px solid #d9ddd0; border-radius:999px; padding:4px 10px; font-size:13px; background:#fff; }
+.aw-ia-how summary { display:flex; gap:6px; align-items:center; cursor:pointer; font-weight:700; font-size:14px; color:#1f4f27; list-style:none; }
+.aw-ia-how[open] summary svg { transform:rotate(180deg); }
+.aw-ia-trace { display:grid; gap:6px; margin:8px 0 0; padding:0; list-style:none; font-size:13px; }
+.aw-ia-trace li { display:flex; gap:6px; align-items:flex-start; color:#33473a; }
+.aw-ia-trace li svg { flex:none; margin-top:2px; color:#1f5f32; }
+.aw-ia-trace li.is-bad svg { color:#8a2d1c; }
+.aw-ia-compose { display:flex; gap:8px; align-items:flex-end; }
+.aw-ia-compose textarea { flex:1; border:1px solid #d9ddd0; border-radius:12px; padding:9px 10px; resize:vertical; background:#fff; color:#1d2a20; }
+.dark .aw-ia-h2, .dark .aw-ia-q { color:#bfe6c4; }
+.dark .aw-ia-field { color:#d7e2d6; }
+.dark .aw-ia-field input, .dark .aw-ia-field select, .dark .aw-ia-farmbar select, .dark .aw-ia-compose textarea,
+.dark .aw-ia-secondary, .dark .aw-ia-day, .dark .aw-ia-follow button { background:#14201a; border-color:#33463a; color:#e8efe6; }
+.dark .aw-ia-amount, .dark .aw-ia-reason, .dark .aw-ia-trace li { color:#d7e2d6; }
+.dark .aw-ia-note { background:#2a2615; color:#f0dc9a; }
