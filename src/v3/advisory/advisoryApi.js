@@ -10,12 +10,11 @@
 //   POST   /api/advisory/feedback {message_id, helpful}
 // Errors come back as {error:{message, code}}.
 //
-// Login: instead of the demo's separate Firebase sign-in, we send the farmer's AgriWatch
-// (Supabase) access token. The backend must verify Supabase tokens: see
-// docs/ADVISORY_BACKEND_SUPABASE_AUTH.md.
+// Login: the farmer's AgriWatch (Supabase Auth) access token. The backend verifies it
+// (SUPABASE_URL on the API project); no separate Firebase sign-in.
 // Used by the chat button on Crop Recommendations (components/AdvisoryChatWidget.jsx).
 
-import { supabase } from "../../supabase/config";
+import { supabaseAccessToken } from "../../services/backendAuth";
 import { CHATBOT_API_URL, CHATBOT_PREFIX } from "../../config/chatbot";
 
 // Address: VITE_CHATBOT_API_URL (see src/config/chatbot.js).
@@ -28,27 +27,12 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
-// "supabase" (default): the farmer portal login. "firebase": the AgriWatch personal account
-// (Firebase project agriwatch-pakistan), for a backend that still checks Firebase tokens.
-export const ADVISORY_AUTH = (import.meta.env.VITE_ADVISORY_AUTH || "supabase").toLowerCase();
-
-async function firebaseToken(forceRefresh) {
-  const { auth } = await import("../../firebase/runtime.js");
-  await auth.authStateReady?.(); // wait for the saved login to load after a page refresh
-  if (!auth.currentUser) throw new ApiError("Sign in to your AgriWatch personal account to use the assistant.", 401, "no_session");
-  return auth.currentUser.getIdToken(forceRefresh);
-}
-
 async function getToken(forceRefresh = false) {
-  if (ADVISORY_AUTH === "firebase") return firebaseToken(forceRefresh);
-  if (forceRefresh) {
-    const { data } = await supabase.auth.refreshSession();
-    if (data?.session?.access_token) return data.session.access_token;
+  try {
+    return await supabaseAccessToken(forceRefresh);
+  } catch (error) {
+    throw new ApiError(error.message, 401, "no_session");
   }
-  const { data } = await supabase.auth.getSession();
-  const t = data?.session?.access_token;
-  if (!t) throw new ApiError("Please log in to AgriWatch again.", 401, "no_session");
-  return t;
 }
 
 export async function request(path, { method = "GET", body, timeout = 60000 } = {}) {
