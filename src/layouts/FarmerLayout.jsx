@@ -5,17 +5,15 @@ import Sidebar from "../components/Sidebar";
 import MobileTabBar from "../components/MobileTabBar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Sprout, Droplets, CalendarClock, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug, Target,
+  LayoutDashboard, Sprout, CalendarClock, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug,
 } from "lucide-react";
 
 const navItems = [
   { to: "", labelKey: "navHome", icon: LayoutDashboard },
   { to: "/crops", labelKey: "navCropRecommendations", icon: Sprout },
   { to: "/schedule", labelKey: "navIrrigationPlan", icon: CalendarClock },
-  { to: "/irrigation", labelKey: "navIrrigationScheduler", icon: Droplets },
   { to: "/yield-risk", labelKey: "navYieldRisk", icon: TrendingDown },
   { to: "/alerts", labelKey: "navAlerts", icon: Bell },
-  { to: "/accuracy", labelKey: "navAccuracy", icon: Target },
   { to: "/complaints", labelKey: "navComplaints", icon: FileWarning },
   { to: "/report-issue", labelKey: "navReportIssue", icon: Bug },
   { to: "/calendar", labelKey: "navCropCalendar", icon: CalendarDays },

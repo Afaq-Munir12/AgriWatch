@@ -814,6 +814,7 @@ export default function Alerts() {
             {/* DISTRICT */}
 
             <select
+              aria-label="District"
               value={
                 form.district
               }
@@ -868,6 +869,7 @@ export default function Alerts() {
             {/* SEVERITY */}
 
             <select
+              aria-label="Severity"
               value={
                 form.severity
               }
@@ -906,6 +908,7 @@ export default function Alerts() {
             {/* AUDIENCE */}
 
             <select
+              aria-label="Audience"
               value={
                 form.audience
               }

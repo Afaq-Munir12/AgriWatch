@@ -141,7 +141,14 @@ export default function ReportIssue({ role = "farmer" }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!form.title.trim() || !form.description.trim() || busy) return;
+    if (busy) return;
+    if (!form.title.trim() || !form.description.trim()) {
+      showToast(
+        tr("Please add a short title and say what happened.", "براہ کرم مختصر عنوان لکھیں اور بتائیں کیا ہوا۔"),
+        "error"
+      );
+      return;
+    }
 
     setBusy(true);
     try {
@@ -337,6 +344,7 @@ export default function ReportIssue({ role = "farmer" }) {
                 {tr("Short title", "مختصر عنوان")}
               </span>
               <input
+                aria-required="true"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder={tr(
@@ -352,6 +360,7 @@ export default function ReportIssue({ role = "farmer" }) {
                 {tr("What happened?", "کیا مسئلہ پیش آیا؟")}
               </span>
               <textarea
+                aria-required="true"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 rows={4}

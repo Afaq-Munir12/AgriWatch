@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Map, GitCompare, TrendingUp, Bell, Users, FileWarning,
-  UserCheck, FileText, UserPlus, Settings, Sprout, Droplets, TrendingDown,
+  UserCheck, FileText, UserPlus, Settings, Sprout, CalendarClock, TrendingDown,
   CalendarDays, BookOpen, Sun, Moon, Languages, Home, LogOut, MapPin, Command,
 } from "lucide-react";
 import { v3 } from "../v3/api";
@@ -27,7 +27,7 @@ const pagesByBase = {
   "/farmer": [
     { label: "Home", to: "", icon: LayoutDashboard },
     { label: "Crop Recommendations", to: "/crops", icon: Sprout },
-    { label: "Irrigation Scheduler", to: "/irrigation", icon: Droplets },
+    { label: "Irrigation Schedule", to: "/schedule", icon: CalendarClock },
     { label: "Expected Yield", to: "/yield-risk", icon: TrendingDown },
     { label: "Alerts", to: "/alerts", icon: Bell },
     { label: "Complaints", to: "/complaints", icon: FileWarning },

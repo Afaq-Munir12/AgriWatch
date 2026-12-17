@@ -230,7 +230,7 @@ export default function FarmerHome() {
           <div className="flex items-end justify-between gap-4 mb-4"><div><p className="font-display text-lg font-semibold">{t("fhQuickActions")}</p><p className="text-xs text-ink/45 mt-1">{t("fhQuickActionsSub")}</p></div></div>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <QuickAction to="/farmer/crops" icon={Sprout} title={t("fhCropRecommendations")} body={t("fhCropRecommendationsSub")} openLabel={t("commonOpen")} />
-            <QuickAction to="/farmer/irrigation" icon={Waves} title={t("fhIrrigationSchedule")} body={t("fhIrrigationScheduleSub")} openLabel={t("commonOpen")} />
+            <QuickAction to="/farmer/schedule" icon={Waves} title={t("fhIrrigationSchedule")} body={t("fhIrrigationScheduleSub")} openLabel={t("commonOpen")} />
             <QuickAction to="/farmer/calendar" icon={CalendarDays} title={t("fhCropCalendar")} body={t("fhCropCalendarSub")} openLabel={t("commonOpen")} />
             <QuickAction to="/farmer/complaints" icon={MessageSquareWarning} title={t("fhReportDamage")} body={t("fhReportDamageSub")} openLabel={t("commonOpen")} />
           </div>

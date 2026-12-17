@@ -706,7 +706,7 @@ export default function DroughtChoropleth({
 
           {/* farmer / public: the selected area as a pulsing pin */}
           {!national && valid.map((r) => (
-            <Marker key={`pt-${r.loc_id}-${mode}`} position={[Number(r.lat), Number(r.lon)]} icon={pinIcon(rowColor(r, mode, colors))} zIndexOffset={1000}>
+            <Marker key={`pt-${r.loc_id}-${mode}`} position={[Number(r.lat), Number(r.lon)]} icon={pinIcon(rowColor(r, mode, colors))} title={String(r.name || r.loc_id)} zIndexOffset={1000}>
               <LTooltip direction="top" offset={[0, -14]} className="aw-map-tip" opacity={1}>
                 <div className="aw-tip-name">{r.name}</div>
                 <div className="aw-tip-val"><i style={{ background: rowColor(r, mode, colors) }} />{labels[Number(r.warning_group) || 0]} · {rowVal(r)}</div>

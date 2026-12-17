@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { normalizePakistanLocalPhone, pakistanPhoneError, toPakistanE164 } from "../../utils/formValidation";
 import { Link } from "react-router-dom";
 import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -46,6 +47,7 @@ export default function PublicComplaint() {
   useEffect(() => { getBuiltInDistricts().then(setDistricts).catch(() => setDistricts([])); }, []);
   const [preview, setPreview] = useState(null);
   const [fileError, setFileError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [busy, setBusy] = useState(false);
   const [submittedId, setSubmittedId] = useState(null);
 
@@ -86,12 +88,24 @@ export default function PublicComplaint() {
     e.preventDefault();
     if (!form.description.trim() || !district || busy) return;
 
+    // Optional, but if given it must be a real Pakistani mobile number (it is how the office calls back).
+    let phone = profile.phone || null;
+    if (form.phone.trim()) {
+      const local = normalizePakistanLocalPhone(form.phone);
+      if (!/\d/.test(form.phone) || pakistanPhoneError(local)) {
+        setPhoneError(t("complaintPhoneInvalid"));
+        return;
+      }
+      phone = toPakistanE164(local);
+    }
+    setPhoneError("");
+
     setBusy(true);
     try {
       const ref = await addComplaint({
         farmer: reporterName,
         role: "public",
-        phone: form.phone.trim() || profile.phone || null,
+        phone,
         district,
         category: form.category,
         description: form.description.trim(),
@@ -166,11 +180,23 @@ export default function PublicComplaint() {
               <label className="block">
                 <span className="text-xs uppercase text-ink/40 font-medium">{t("complaintPhoneOptional")}</span>
                 <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={16}
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, phone: e.target.value.replace(/[^\d+\s-]/g, "") });
+                    if (phoneError) setPhoneError("");
+                  }}
                   placeholder="+92 3XX XXXXXXX"
-                  className="mt-1 border border-line rounded-lg px-3 py-2 text-sm bg-surface w-full"
+                  aria-invalid={phoneError ? "true" : undefined}
+                  aria-describedby={phoneError ? "complaint-phone-error" : undefined}
+                  className={`mt-1 border rounded-lg px-3 py-2 text-sm bg-surface w-full ${phoneError ? "border-red-500" : "border-line"}`}
                 />
+                {phoneError && (
+                  <span id="complaint-phone-error" role="alert" className="mt-1 block text-xs text-red-700">{phoneError}</span>
+                )}
               </label>
 
               <label className="block">

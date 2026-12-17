@@ -126,7 +126,7 @@ export default function AdminPortalUsers() {
               <button key={r} onClick={() => setFilter(r)} onMouseDown={addRipple} className={`btn-animated px-3 py-2 rounded-lg text-xs font-medium border ${filter === r ? "bg-forest text-white border-forest" : "bg-surface text-ink/60 border-line hover:bg-paper-dim"}`}>{r}</button>
             ))}
           </div>
-          <select value={district} onChange={(e) => setDistrict(e.target.value)} className="border border-line rounded-lg px-3 py-2 text-xs bg-surface">
+          <select aria-label="Filter by district" value={district} onChange={(e) => setDistrict(e.target.value)} className="border border-line rounded-lg px-3 py-2 text-xs bg-surface">
             {districts.map((d) => <option key={d} value={d}>{d === "All" ? "All districts" : d}</option>)}
           </select>
           <button onClick={exportCsv} onMouseDown={addRipple} className="btn-animated flex items-center justify-center gap-2 bg-primary text-white rounded-lg px-3 py-2 text-xs font-medium hover:bg-primary-light">

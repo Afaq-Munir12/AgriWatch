@@ -181,7 +181,7 @@ export default function NdmaOverview({ role = "pdma" }) {
             <h2 className="font-semibold text-ink">By province</h2>
             <span className="text-xs text-ink/50">district counts</span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="District counts by province">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-ink/50 border-b border-line">

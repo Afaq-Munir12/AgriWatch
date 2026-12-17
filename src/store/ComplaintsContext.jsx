@@ -59,6 +59,17 @@ export function ComplaintsProvider({ children }) {
 
   const load = useCallback(async () => {
     try {
+      // Complaints are private (row-level security): a signed-out visitor may not read them.
+      // Asking anyway returns 401, which used to flip the whole app into "offline" mode, so a
+      // person who then signed in (no page reload) had their complaint kept only on the device.
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session) {
+        offlineRef.current = false;
+        setOffline(false);
+        setError(null);
+        setComplaints([]);
+        return;
+      }
       const rows = await fetchComplaints();
       offlineRef.current = false;
       setOffline(false);
@@ -86,8 +97,17 @@ export function ComplaintsProvider({ children }) {
       )
       .subscribe();
 
+    // Signing in or out changes which complaints this person may see: read them again.
+    // (Deferred with setTimeout: supabase-js must not be called inside its own auth callback.)
+    const { data: authSub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        setTimeout(load, 0);
+      }
+    });
+
     return () => {
       supabase.removeChannel(channel);
+      authSub?.subscription?.unsubscribe();
     };
   }, [load]);
 

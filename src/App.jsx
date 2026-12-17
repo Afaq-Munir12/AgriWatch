@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import CommandPalette from "./components/CommandPalette";
 import OAuthResumeGuard from "./components/OAuthResumeGuard";
 import MotionEffects from "./components/PortalMotion";
@@ -40,7 +40,6 @@ const AdminSettings = lazyPage(() => import("./pages/admin/Settings"));
 import FarmerLayout from "./layouts/FarmerLayout";
 const FarmerHome = lazyPage(() => import("./pages/farmer/FarmerHome"));
 const CropRecommendations = lazyPage(() => import("./pages/farmer/CropRecommendations"));
-const WaterCalculator = lazyPage(() => import("./v3/WaterCalculator"));
 const IrrigationPlanner = lazyPage(() => import("./v3/IrrigationPlanner"));
 const YieldRisk = lazyPage(() => import("./pages/farmer/YieldRisk"));
 const FarmerAlerts = lazyPage(() => import("./pages/farmer/FarmerAlerts"));
@@ -148,12 +147,14 @@ export default function App() {
             <Route path="/farmer" element={<FarmerHome />} />
             <Route path="/farmer/district/:id" element={<DistrictDetail />} />
             <Route path="/farmer/crops" element={<CropRecommendations />} />
-            <Route path="/farmer/irrigation" element={<WaterCalculator />} />
-            <Route path="/farmer/water" element={<WaterCalculator />} />
+            {/* Water calculator and forecast accuracy were removed from the farmer portal:
+                old links and bookmarks land on the irrigation schedule / home instead. */}
+            <Route path="/farmer/irrigation" element={<Navigate to="/farmer/schedule" replace />} />
+            <Route path="/farmer/water" element={<Navigate to="/farmer/schedule" replace />} />
             <Route path="/farmer/schedule" element={<IrrigationPlanner />} />
             <Route path="/farmer/yield-risk" element={<YieldRisk />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />
-            <Route path="/farmer/accuracy" element={<ForecastAccuracy />} />
+            <Route path="/farmer/accuracy" element={<Navigate to="/farmer" replace />} />
             <Route path="/farmer/complaints" element={<FarmerComplaints />} />
             <Route path="/farmer/report-issue" element={<ReportIssue role="farmer" />} />
             <Route path="/farmer/calendar" element={<CropCalendar />} />

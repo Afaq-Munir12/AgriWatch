@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin-portal/
+Disallow: /pdma/
+Disallow: /farmer/
+Disallow: /public/
