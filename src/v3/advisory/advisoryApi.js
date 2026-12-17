@@ -20,8 +20,8 @@ import { CHATBOT_API_URL, CHATBOT_PREFIX } from "../../config/chatbot";
 // Address: VITE_CHATBOT_API_URL (see src/config/chatbot.js).
 const BASE = `${CHATBOT_API_URL}${CHATBOT_PREFIX}`;
 
-// crops the advisory knowledge base covers (the demo offered these three)
-export const ADVISORY_CROPS = ["wheat", "rice", "maize"];
+// crops the advisory knowledge base covers (official Punjab production plans)
+export const ADVISORY_CROPS = ["wheat", "rice", "cotton", "sugarcane", "maize", "potato", "gram", "lentil"];
 
 export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }

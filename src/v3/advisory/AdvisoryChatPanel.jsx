@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowUp, Camera, Check, Droplets, History, Leaf, LoaderCircle, MessageSquare, Mic, Paperclip, Plus, Sprout, Square,
+  AlertTriangle, ArrowUp, Camera, Check, Droplets, History, Leaf, LoaderCircle, MessageSquare, Mic, Paperclip, Plus, Sprout, Square,
   ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -49,7 +49,46 @@ const STATUS = {
   insufficient_evidence: { en: "Limited evidence", ur: "محدود معلومات" },
   out_of_scope: { en: "Farming questions only", ur: "صرف کاشتکاری کے سوال" },
 };
-const CROP_NAMES = { wheat: { en: "Wheat", ur: "گندم" }, rice: { en: "Rice", ur: "چاول" }, maize: { en: "Maize", ur: "مکئی" } };
+const CROP_NAMES = {
+  wheat: { en: "Wheat", ur: "گندم" }, rice: { en: "Rice", ur: "چاول" }, cotton: { en: "Cotton", ur: "کپاس" },
+  sugarcane: { en: "Sugarcane", ur: "گنا" }, maize: { en: "Maize", ur: "مکئی" }, potato: { en: "Potato", ur: "آلو" },
+  gram: { en: "Gram (chickpea)", ur: "چنا" }, lentil: { en: "Lentil (masoor)", ur: "مسور" },
+};
+// Wheat photos only: the rust models' estimate. It is a photo check, never a diagnosis.
+const PHOTO = {
+  title: { en: "Photo check (estimate)", ur: "تصویر کی جانچ (اندازہ)" },
+  rust: { en: "Rust visible on the leaves", ur: "پتوں پر نظر آنے والی کنگی" },
+  reaction: { en: "Reaction class", ur: "ردِعمل کی درجہ بندی" },
+  sure: { en: "confidence", ur: "یقین" },
+  unsure: { en: "The two photo models do not agree. Take a clearer photo in daylight, or show the plant to your agriculture officer.", ur: "دونوں تصویری ماڈل متفق نہیں۔ دن کی روشنی میں واضح تصویر لیں یا پودا زرعی افسر کو دکھائیں۔" },
+  footer: { en: "Automatic estimate from one photo, not a diagnosis. Confirm in the field.", ur: "ایک تصویر سے خودکار اندازہ، تشخیص نہیں۔ کھیت میں تصدیق کریں۔" },
+};
+const BANDS = { none: "کوئی نہیں", trace: "بہت معمولی", light: "ہلکی", low: "کم", moderate: "درمیانی", medium: "درمیانی", heavy: "زیادہ", high: "زیادہ", severe: "شدید" };
+
+function PhotoCheck({ a, lang }) {
+  const p = (k) => PHOTO[k][lang] || PHOTO[k].en;
+  const pct = Number(a.rust_percent);
+  const band = a.rust_band ? (lang === "ur" ? BANDS[String(a.rust_band).toLowerCase()] || a.rust_band : a.rust_band) : "";
+  const confidence = Number(a.class_confidence);
+  const warn = Boolean(a.note) || a.consistent === false;
+  return (
+    <section className="aw-ad-photo" aria-label={p("title")}>
+      <b>{p("title")}</b>
+      {Number.isFinite(pct) && <p>{p("rust")}: <strong>{pct.toFixed(pct < 10 ? 1 : 0)}%</strong>{band && ` (${band})`}</p>}
+      {a.severity_class && (
+        <p>{p("reaction")}: <strong>{a.severity_class}</strong>{a.severity_meaning && <span dir="auto"> · {a.severity_meaning}</span>}
+          {Number.isFinite(confidence) && confidence > 0 && <span className="aw-ad-muted"> ({Math.round(confidence * 100)}% {p("sure")})</span>}
+        </p>
+      )}
+      {warn && (
+        <p className="aw-ad-photo-warn" role="note"><AlertTriangle size={14} aria-hidden="true" />
+          <span dir="auto">{a.note || p("unsure")}</span>
+        </p>
+      )}
+      <p className="aw-ad-muted">{p("footer")}</p>
+    </section>
+  );
+}
 const SUGGEST = [
   { icon: Sprout, en: "Crop health", ur: "فصل کی صحت", q: { ur: "میری گندم کے پتے پیلے ہو رہے ہیں۔ کیا وجہ ہو سکتی ہے؟", en: "My wheat leaves are turning yellow. What could be the reason?" } },
   { icon: Droplets, en: "Water", ur: "پانی", q: { ur: "آبپاشی سے پہلے مٹی کی نمی کیسے دیکھوں؟", en: "How do I check soil moisture before irrigating?" } },
@@ -268,9 +307,19 @@ export default function AdvisoryChatPanel({ onClose, district: initialDistrict =
                       {a?.follow_up_questions?.length > 0 && (
                         <div className="aw-ad-follow">{a.follow_up_questions.map((q, i) => <button key={i} type="button" dir="auto" disabled={locked} onClick={() => setDraft(q)}>{q}</button>)}</div>
                       )}
+                      {a?.image_assessment && <PhotoCheck a={a.image_assessment} lang={lang} />}
                       {a?.sources?.length > 0 && (
                         <div className="aw-ad-sources"><span>{t("sources")}</span>
-                          {a.sources.filter((s) => /^https?:\/\//.test(s.url || "")).map((s) => <a key={s.id || s.url} href={s.url} target="_blank" rel="noreferrer">{s.title}{s.section ? ` · ${s.section}` : ""}</a>)}
+                          <ul>
+                            {a.sources.map((s, i) => {
+                              const label = `${s.title || s.id}${s.section ? ` · ${s.section}` : ""}`;
+                              return (
+                                <li key={s.id || s.url || i} dir="auto">
+                                  {/^https?:\/\//.test(s.url || "") ? <a href={s.url} target="_blank" rel="noreferrer">{label}</a> : label}
+                                </li>
+                              );
+                            })}
+                          </ul>
                         </div>
                       )}
                       {m.role === "assistant" && (
