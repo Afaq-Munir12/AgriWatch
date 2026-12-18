@@ -5,7 +5,7 @@ import Sidebar from "../components/Sidebar";
 import MobileTabBar from "../components/MobileTabBar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Map, Bell, BookOpen, CalendarDays, FileWarning, Settings, MessageSquarePlus, Bug, Target,
+  LayoutDashboard, Map, Bell, BookOpen, FileWarning, Settings, MessageSquarePlus, Bug, Target,
 } from "lucide-react";
 
 const navItems = [
@@ -17,7 +17,6 @@ const navItems = [
   { to: "/complaint", labelKey: "navSubmitReport", icon: MessageSquarePlus },
   { to: "/report-issue", labelKey: "navReportIssue", icon: Bug },
   { to: "/awareness", labelKey: "navAwareness", icon: BookOpen },
-  { to: "/calendar", labelKey: "navCropCalendar", icon: CalendarDays },
   { to: "/settings", labelKey: "navSettings", icon: Settings },
 ];
 

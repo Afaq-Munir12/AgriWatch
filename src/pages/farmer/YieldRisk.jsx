@@ -43,7 +43,7 @@ function RangeBar({ row }) {
   );
 }
 
-export default function YieldRisk() {
+export default function YieldRisk({ embedded = false } = {}) {
   const { lang } = useLanguage();
   const ur = lang === "ur";
   const L = (en, u) => (ur ? u : en);
@@ -95,7 +95,7 @@ export default function YieldRisk() {
 
   return (
     <>
-      <Topbar title={L("Expected yield", "متوقع پیداوار")} subtitle={district ? `${district.name}${season ? ` · ${L("season", "سیزن")} ${season}` : ""}` : L("Your district", "آپ کا ضلع")} />
+      {!embedded && <Topbar title={L("Expected yield", "متوقع پیداوار")} subtitle={district ? `${district.name}${season ? ` · ${L("season", "سیزن")} ${season}` : ""}` : L("Your district", "آپ کا ضلع")} />}
       <main className="farmer-page p-4 sm:p-8 space-y-6" dir={ur ? "rtl" : "ltr"}>
         <section className="farmer-page-hero">
           <div className="farmer-hero-content grid lg:grid-cols-[1.25fr_.75fr] gap-6 items-center">
