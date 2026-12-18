@@ -29,7 +29,8 @@ export default function Sidebar({ navItems, roleLabelKey, basePath }) {
           ${lang === "ur" ? "i18n-ur" : ""}`}
       >
         <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-white/10">
-          <Link to="/" className="flex items-center gap-3 min-w-0" onClick={close}>
+          {/* Logo = this portal's home; leaving the portal is the explicit "Exit to Home" below. */}
+          <Link to={basePath || "/"} className="flex items-center gap-3 min-w-0" onClick={close}>
             <span className="aw-logo-ring shrink-0"><img src={logo} alt="AgriWatch Pakistan" className="w-10 h-10 rounded-full object-cover bg-white" /></span>
             <div className="min-w-0">
               <p className="font-display font-semibold text-sm leading-tight truncate">AgriWatch</p>
