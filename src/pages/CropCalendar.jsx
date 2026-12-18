@@ -106,7 +106,7 @@ function weatherTips(days, lang) {
   return out;
 }
 
-export default function CropCalendar() {
+export default function CropCalendar({ embedded = false } = {}) {
   const { lang } = useLanguage();
   const ur = lang === "ur";
   const L = (en, u) => (ur ? u : en);
@@ -197,7 +197,7 @@ export default function CropCalendar() {
 
   return (
     <>
-      <Topbar title={L("Crop calendar", "فصلوں کا کیلنڈر")} subtitle={L(`${CROPS.length} crops · ${regionName}`, `${CROPS.length} فصلیں · ${regionName}`)} />
+      {!embedded && <Topbar title={L("Crop calendar", "فصلوں کا کیلنڈر")} subtitle={L(`${CROPS.length} crops · ${regionName}`, `${CROPS.length} فصلیں · ${regionName}`)} />}
       <main className="p-4 sm:p-8 space-y-5 cc-page" dir={ur ? "rtl" : "ltr"}>
         {/* ---------- this period ---------- */}
         <section className="cc-hero">

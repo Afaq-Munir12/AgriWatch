@@ -30,9 +30,9 @@ const pagesByBase = {
     { label: "Irrigation (AI advisor)", to: "/irrigation", icon: Droplets },
     { label: "Seasonal schedule", to: "/schedule", icon: CalendarClock },
     { label: "Expected Yield", to: "/yield-risk", icon: TrendingDown },
+    { label: "Crop Calendar", to: "/yield-risk?tab=calendar", icon: CalendarDays },
     { label: "Alerts", to: "/alerts", icon: Bell },
     { label: "Complaints", to: "/complaints", icon: FileWarning },
-    { label: "Crop Calendar", to: "/calendar", icon: CalendarDays },
     { label: "Settings", to: "/settings", icon: Settings },
   ],
   "/public": [
@@ -42,7 +42,6 @@ const pagesByBase = {
     { label: "Alerts", to: "/alerts", icon: Bell },
     { label: "Community Reports", to: "/reports", icon: FileWarning },
     { label: "Awareness & Tips", to: "/awareness", icon: BookOpen },
-    { label: "Crop Calendar", to: "/calendar", icon: CalendarDays },
     { label: "Settings", to: "/settings", icon: Settings },
   ],
 };

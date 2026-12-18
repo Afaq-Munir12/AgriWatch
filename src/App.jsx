@@ -14,7 +14,6 @@ const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const GuestDashboard = lazyPage(() => import("./pages/GuestDashboard"));
 const DistrictDetail = lazyPage(() => import("./pages/DistrictDetail"));
 const DistrictCompare = lazyPage(() => import("./pages/DistrictCompare"));
-const CropCalendar = lazyPage(() => import("./pages/CropCalendar"));
 const ForecastAccuracy = lazyPage(() => import("./pages/ForecastAccuracy"));
 
 import AdminLayout from "./layouts/AdminLayout";
@@ -42,7 +41,7 @@ const FarmerHome = lazyPage(() => import("./pages/farmer/FarmerHome"));
 const CropRecommendations = lazyPage(() => import("./pages/farmer/CropRecommendations"));
 const IrrigationAgent = lazyPage(() => import("./v3/irrigation-agent/IrrigationAgent"));
 const IrrigationPlanner = lazyPage(() => import("./v3/IrrigationPlanner"));
-const YieldRisk = lazyPage(() => import("./pages/farmer/YieldRisk"));
+const YieldCalendar = lazyPage(() => import("./pages/farmer/YieldCalendar"));
 const FarmerAlerts = lazyPage(() => import("./pages/farmer/FarmerAlerts"));
 const FarmerComplaints = lazyPage(() => import("./pages/farmer/FarmerComplaints"));
 const FarmerSettings = lazyPage(() => import("./pages/farmer/FarmerSettings"));
@@ -151,12 +150,13 @@ export default function App() {
             <Route path="/farmer/irrigation" element={<IrrigationAgent />} />
             <Route path="/farmer/water" element={<IrrigationAgent />} />
             <Route path="/farmer/schedule" element={<IrrigationPlanner />} />
-            <Route path="/farmer/yield-risk" element={<YieldRisk />} />
+            <Route path="/farmer/yield-risk" element={<YieldCalendar />} />
             <Route path="/farmer/alerts" element={<FarmerAlerts />} />
             <Route path="/farmer/accuracy" element={<Navigate to="/farmer" replace />} />
             <Route path="/farmer/complaints" element={<FarmerComplaints />} />
             <Route path="/farmer/report-issue" element={<ReportIssue role="farmer" />} />
-            <Route path="/farmer/calendar" element={<CropCalendar />} />
+            {/* the crop calendar is now a tab of "Yield & crop calendar" */}
+            <Route path="/farmer/calendar" element={<Navigate to="/farmer/yield-risk?tab=calendar" replace />} />
             <Route path="/farmer/settings" element={<FarmerSettings />} />
           </Route>
         </Route>
@@ -172,7 +172,8 @@ export default function App() {
             <Route path="/public/complaint" element={<PublicComplaint />} />
             <Route path="/public/report-issue" element={<ReportIssue role="public" />} />
             <Route path="/public/awareness" element={<Awareness />} />
-            <Route path="/public/calendar" element={<CropCalendar />} />
+            {/* crop calendar is for farmers only */}
+            <Route path="/public/calendar" element={<Navigate to="/public" replace />} />
             <Route path="/public/settings" element={<PublicSettings />} />
           </Route>
         </Route>

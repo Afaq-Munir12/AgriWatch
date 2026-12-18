@@ -37,7 +37,7 @@ const dict = {
   navCropRecommendations: { en: "Crop Recommendations", ur: "فصل کی تجاویز" },
   navIrrigationScheduler: { en: "Irrigation", ur: "آبپاشی" },
   navIrrigationPlan: { en: "Seasonal schedule", ur: "موسمی شیڈول" },
-  navYieldRisk: { en: "Expected Yield", ur: "متوقع پیداوار" },
+  navYieldRisk: { en: "Yield & Calendar", ur: "پیداوار اور کیلنڈر" },
   navCropCalendar: { en: "Crop Calendar", ur: "فصل کیلنڈر" },
 
   // Public nav
