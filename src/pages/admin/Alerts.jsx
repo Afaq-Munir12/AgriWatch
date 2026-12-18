@@ -125,8 +125,33 @@ export default function Alerts() {
   // STATE
   // ==========================================================
 
-  const [districts, setDistricts] =
+  // Every forecast place: 160 districts, 577 tehsils and 603 towns (settlements).
+  const [places, setPlaces] =
     useState([]);
+
+  const districts = useMemo(
+    () => places.filter((p) => p.level === "district"),
+    [places]
+  );
+
+  // district loc_id -> its tehsils, then its towns (each A-Z)
+  const placesByDistrict = useMemo(() => {
+    const out = new Map();
+    for (const p of places) {
+      if (p.level === "district" || !p.distId) continue;
+      if (!out.has(p.distId)) out.set(p.distId, []);
+      out.get(p.distId).push(p);
+    }
+    for (const list of out.values()) {
+      list.sort((a, b) => (a.level === b.level ? a.name.localeCompare(b.name) : a.level === "tehsil" ? -1 : 1));
+    }
+    return out;
+  }, [places]);
+
+  const placeById = useMemo(
+    () => new Map(places.map((p) => [p.locId, p])),
+    [places]
+  );
 
   const [alerts, setAlerts] =
     useState([]);
@@ -157,6 +182,8 @@ export default function Alerts() {
 
     district: "",
 
+    placeId: "",
+
     severity: "Moderate",
 
     message: "",
@@ -167,7 +194,7 @@ export default function Alerts() {
 
 
   // ==========================================================
-  // LOAD 119 REAL ML DISTRICTS
+  // LOAD ALL 1,340 FORECAST PLACES (districts, tehsils, towns)
   // ==========================================================
 
   useEffect(() => {
@@ -185,7 +212,7 @@ export default function Alerts() {
 
 
         const result =
-          await v3("pdma","national?level=district").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7),forecast_month:r.target_date}))}));
+          await v3("pdma","national").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,level:r.level,dist_id:r.dist_id,parent_district:r.district,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7),forecast_month:r.target_date}))}));
 
 
         console.log(
@@ -249,12 +276,24 @@ export default function Alerts() {
                   "Unknown",
                 locId: item.id,
                 forecastMonth: item.forecast_month,
+                level: item.level || "district",
+                distId: item.dist_id || (item.level === "district" ? item.id : ""),
+                parentDistrict: item.parent_district || "",
 
               };
 
             }
           );
 
+
+        // Parent district name = the district row's own name, so alerts for a tehsil or
+        // town reach everyone whose saved district is that district.
+        const districtName = new Map(
+          cleaned.filter((p) => p.level === "district").map((p) => [p.locId, p.name])
+        );
+        for (const p of cleaned) {
+          p.districtName = p.level === "district" ? p.name : districtName.get(p.distId) || p.parentDistrict || p.name;
+        }
 
         // Alphabetical dropdown
         cleaned.sort(
@@ -270,11 +309,11 @@ export default function Alerts() {
         }
 
 
-        setDistricts(cleaned);
+        setPlaces(cleaned);
 
 
         console.log(
-          "ALERT DISTRICTS:",
+          "ALERT PLACES:",
           cleaned.length
         );
 
@@ -283,53 +322,24 @@ export default function Alerts() {
         // CHECK QUERY PARAMETER
         // --------------------------------------------
 
-        const prefillDistrict =
-          searchParams.get(
-            "district"
-          );
+        const norm = (v) => String(v || "").toLowerCase().replace(/\s+district$/, "").replace(/[^a-z]/g, "");
+        const prefillLoc = searchParams.get("loc");
+        const prefillDistrict = searchParams.get("district");
+        const districtRows = cleaned.filter((p) => p.level === "district");
 
+        let target =
+          (prefillLoc && cleaned.find((p) => p.locId === prefillLoc)) ||
+          (prefillDistrict && districtRows.find((p) => norm(p.name) === norm(prefillDistrict))) ||
+          districtRows[0] ||
+          null;
 
-        let selectedDistrict = null;
-
-
-        if (prefillDistrict) {
-
-          selectedDistrict =
-            cleaned.find(
-              (district) =>
-                district.name ===
-                prefillDistrict
-            );
-
-        }
-
-
-        // If no URL district,
-        // use first real district
-        if (!selectedDistrict) {
-
-          selectedDistrict =
-            cleaned[0];
-
-        }
-
-
-        if (selectedDistrict) {
-
-          setForm(
-            (current) => ({
-
-              ...current,
-
-              district:
-                selectedDistrict.name,
-
-              severity:
-                selectedDistrict.severity,
-
-            })
-          );
-
+        if (target) {
+          setForm((current) => ({
+            ...current,
+            district: target.distId || target.locId,
+            placeId: target.level === "district" ? "" : target.locId,
+            severity: target.severity,
+          }));
         }
 
 
@@ -463,19 +473,19 @@ export default function Alerts() {
   // CURRENT SELECTED DISTRICT
   // ==========================================================
 
+  // The place the alert is for: the chosen tehsil/town, else the whole district
   const selectedDistrict =
     useMemo(() => {
+      if (form.district === NATIONAL) return undefined;
+      return placeById.get(form.placeId || form.district);
+    }, [placeById, form.district, form.placeId]);
 
-      return districts.find(
-        (district) =>
-          district.name ===
-          form.district
-      );
-
-    }, [
-      districts,
-      form.district,
-    ]);
+  const placeLabel = (p) =>
+    !p
+      ? NATIONAL
+      : p.level === "district"
+      ? `${p.name} district`
+      : `${p.name} ${p.level === "tehsil" ? "tehsil" : "town"} (${p.districtName} district)`;
 
 
   // ==========================================================
@@ -483,36 +493,25 @@ export default function Alerts() {
   // ==========================================================
 
   function handleDistrictChange(e) {
+    const id = e.target.value;
+    const district = placeById.get(id);
+    setForm((current) => ({
+      ...current,
+      district: id,
+      placeId: "",
+      // the real V3 forecast severity of the chosen place
+      severity: district?.severity || current.severity,
+    }));
+  }
 
-    const districtName =
-      e.target.value;
-
-
-    const district =
-      districts.find(
-        (item) =>
-          item.name ===
-          districtName
-      );
-
-
-    setForm(
-      (current) => ({
-
-        ...current,
-
-        district:
-          districtName,
-
-        // Automatically use
-        // real ML severity
-        severity:
-          district?.severity ||
-          current.severity,
-
-      })
-    );
-
+  function handlePlaceChange(e) {
+    const id = e.target.value;
+    const place = placeById.get(id || form.district);
+    setForm((current) => ({
+      ...current,
+      placeId: id,
+      severity: place?.severity || current.severity,
+    }));
   }
 
 
@@ -528,7 +527,7 @@ export default function Alerts() {
 
 
     const district =
-      selectedDistrict.name;
+      placeLabel(selectedDistrict);
 
 
     const probability =
@@ -578,7 +577,7 @@ export default function Alerts() {
 
         message =
           `Current drought monitoring for ${district} shows low drought risk. ` +
-          `ML drought probability is ${probability}%. ` +
+          `V3 monthly forecast drought probability is ${probability}%. ` +
           `Continue monitoring local environmental conditions.`;
 
         break;
@@ -622,7 +621,7 @@ export default function Alerts() {
     if (!form.district) {
 
       showToast(
-        "Please select a district",
+        "Please select a district or place",
         "error"
       );
 
@@ -653,8 +652,12 @@ export default function Alerts() {
         locId: selectedDistrict?.locId,
         probability: selectedDistrict?.droughtProbability,
         forecastMonth: selectedDistrict?.forecastMonth,
+        // Recipients are matched by district name, so a tehsil/town alert
+        // reaches everyone in its district; loc_id records the exact place.
         district:
-          form.district,
+          form.district === NATIONAL
+            ? NATIONAL
+            : selectedDistrict?.districtName || selectedDistrict?.name || "",
 
         severity:
           form.severity,
@@ -701,7 +704,7 @@ export default function Alerts() {
 
 
       showToast(
-        `Alert sent to ${form.district}. Farmers and the public there see it now.`,
+        `Alert sent to ${placeLabel(selectedDistrict)}. Farmers and the public there see it now.`,
         "success"
       );
 
@@ -755,7 +758,7 @@ export default function Alerts() {
           title="Alert command center"
           copy="Review V3 monthly research risk warnings before manually creating an alert. Independent confirmation is required; a model warning is not an official alert."
           stats={[
-            { label: "Districts available", value: districts.length },
+            { label: "Places available", value: places.length },
             { label: "Alerts recorded", value: alerts.length },
             { label: "Selected severity", value: form.severity },
           ]}
@@ -770,7 +773,7 @@ export default function Alerts() {
           <Card>
 
             <p className="text-sm font-semibold text-red-600">
-              Could not load ML district data.
+              Could not load the forecast places.
             </p>
 
             <p className="text-xs text-ink/50 mt-1">
@@ -797,7 +800,7 @@ export default function Alerts() {
               </p>
 
               <p className="text-xs text-ink/40 mt-1">
-                District severity is automatically selected from the current Random Forest prediction.
+                Pick a district, then optionally one of its tehsils or towns. Severity is pre-filled from that place's V3 forecast.
               </p>
 
             </div>
@@ -807,7 +810,7 @@ export default function Alerts() {
 
           <form
             onSubmit={handleSend}
-            className="grid grid-cols-1 md:grid-cols-4 gap-3"
+            className="grid grid-cols-1 md:grid-cols-5 gap-3"
           >
 
 
@@ -815,54 +818,61 @@ export default function Alerts() {
 
             <select
               aria-label="District"
-              value={
-                form.district
-              }
-              onChange={
-                handleDistrictChange
-              }
-              disabled={
-                loading
-              }
+              value={form.district}
+              onChange={handleDistrictChange}
+              disabled={loading}
               className="border border-line rounded-lg px-3 py-2 text-sm bg-surface disabled:opacity-50"
             >
-
-              {loading && (
-
-                <option>
-                  Loading districts...
-                </option>
-
-              )}
-
-
+              {loading && <option>Loading places...</option>}
               {!loading && (
                 <option value={NATIONAL}>
                   All Pakistan (national alert)
                 </option>
               )}
               {!loading &&
-                districts.map(
-                  (district) => (
+                districts.map((district) => (
+                  <option key={district.locId} value={district.locId}>
+                    {district.name} — {district.province}
+                  </option>
+                ))}
+            </select>
 
-                    <option
-                      key={
-                        district.id
-                      }
-                      value={
-                        district.name
-                      }
-                    >
 
-                      {district.name}
-                      {" — "}
-                      {district.province}
+            {/* TEHSIL / TOWN inside the district */}
 
-                    </option>
-
-                  )
-                )}
-
+            <select
+              aria-label="Tehsil or town"
+              value={form.placeId}
+              onChange={handlePlaceChange}
+              disabled={loading || form.district === NATIONAL || !(placesByDistrict.get(form.district) || []).length}
+              className="border border-line rounded-lg px-3 py-2 text-sm bg-surface disabled:opacity-50"
+            >
+              <option value="">
+                {form.district === NATIONAL ? "Whole country" : "Whole district"}
+              </option>
+              {(() => {
+                const list = placesByDistrict.get(form.district) || [];
+                const tehsils = list.filter((p) => p.level === "tehsil");
+                const towns = list.filter((p) => p.level !== "tehsil");
+                return (
+                  <>
+                    {tehsils.length > 0 && (
+                      <optgroup label={`Tehsils (${tehsils.length})`}>
+                        {tehsils.map((p) => (
+                          <option key={p.locId} value={p.locId}>{p.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {towns.length > 0 && (
+                      <optgroup label={`Towns (${towns.length})`}>
+                        {towns.map((p) => (
+                          <option key={p.locId} value={p.locId}>{p.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </>
+                );
+              })()}
             </select>
 
 
@@ -930,7 +940,7 @@ export default function Alerts() {
                 Farmers
               </option>
 
-              <option>
+              <option value="Public">
                 General Public
               </option>
 
@@ -964,7 +974,7 @@ export default function Alerts() {
 
             {selectedDistrict && (
 
-              <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-xs">
+              <div className="md:col-span-5 flex flex-wrap items-center gap-3 text-xs">
 
                 <span className="text-ink/50">
                   V3 research risk warning:
@@ -1014,7 +1024,7 @@ export default function Alerts() {
                 })
               }
               placeholder="Alert message (will be sent in the recipient's chosen language — English or Urdu)"
-              className="border border-line rounded-lg px-3 py-2 text-sm bg-surface md:col-span-4"
+              className="border border-line rounded-lg px-3 py-2 text-sm bg-surface md:col-span-5"
               rows={3}
             />
 
@@ -1068,7 +1078,7 @@ export default function Alerts() {
                   </th>
 
                   <th className="pb-2 font-medium">
-                    District
+                    Place
                   </th>
 
                   <th className="pb-2 font-medium">
@@ -1150,7 +1160,10 @@ export default function Alerts() {
 
 
                         <td className="py-2.5 font-medium">
-                          {alert.district}
+                          {(() => {
+                            const p = alert.locId && placeById.get(alert.locId);
+                            return p && p.level !== "district" ? placeLabel(p) : alert.district;
+                          })()}
                         </td>
 
 
