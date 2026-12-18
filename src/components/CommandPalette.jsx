@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Map, GitCompare, TrendingUp, Bell, Users, FileWarning,
-  UserCheck, FileText, UserPlus, Settings, Sprout, CalendarClock, TrendingDown,
+  UserCheck, FileText, UserPlus, Settings, Sprout, CalendarClock, Droplets, TrendingDown,
   CalendarDays, BookOpen, Sun, Moon, Languages, Home, LogOut, MapPin, Command,
 } from "lucide-react";
 import { v3 } from "../v3/api";

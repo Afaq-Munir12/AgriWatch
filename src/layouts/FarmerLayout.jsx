@@ -5,7 +5,7 @@ import Sidebar from "../components/Sidebar";
 import MobileTabBar from "../components/MobileTabBar";
 import { MobileNavProvider } from "../components/MobileNavContext";
 import {
-  LayoutDashboard, Sprout, CalendarClock, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug,
+  LayoutDashboard, Sprout, CalendarClock, Droplets, TrendingDown, Bell, FileWarning, CalendarDays, Settings, Bug,
 } from "lucide-react";
 
 const navItems = [
