@@ -90,11 +90,15 @@ function FarmForm({ initial, districts, onSaved, onCancel, lang, t }) {
     setForm((f) => ({ ...f, district: e.target.value, latitude: d ? d.lat : "", longitude: d ? d.lon : "" }));
   };
 
+  // A district filled in from the profile (or a saved farm) still needs its centre point.
+  const place = districts.find((x) => x.name === form.district);
+  const located = form.latitude === "" && place ? { ...form, latitude: place.lat, longitude: place.lon } : form;
+
   async function submit(e) {
     e.preventDefault();
     setError("");
     let body;
-    try { body = toFarmInput({ ...form, language: lang === "ur" ? "ur" : "en" }); }
+    try { body = toFarmInput({ ...located, language: lang === "ur" ? "ur" : "en" }); }
     catch (err) {
       const names = { district: t("district"), location: t("district"), crop: t("crop"), sowing_date: t("sowing"), area_acres: t("area"), canal_turn_weekday: t("turn") };
       setError(`${t("missing")}: ${[...new Set((err.missing || []).map((m) => names[m] || m))].join("، ")}`);
@@ -121,7 +125,7 @@ function FarmForm({ initial, districts, onSaved, onCancel, lang, t }) {
             <option value="">{t("chooseDistrict")}</option>
             {districts.map((d) => <option key={d.loc_id || d.name} value={d.name}>{d.name}</option>)}
           </select>
-          <small>{t("location")}{form.latitude !== "" && ` (${fmt(form.latitude, 2)}, ${fmt(form.longitude, 2)})`}</small>
+          <small>{t("location")}{located.latitude !== "" && ` (${fmt(located.latitude, 2)}, ${fmt(located.longitude, 2)})`}</small>
         </label>
         <label className={field}>{t("soil")}
           <select value={form.soil_texture} onChange={set("soil_texture")}>{SOILS.map((s) => <option key={s} value={s}>{o(s)}</option>)}</select>
