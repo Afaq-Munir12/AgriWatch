@@ -11,7 +11,11 @@ const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
+// Free public servers are often busy (429) or slow: cap each try, then go round once more.
+const TRY_MS = 25000;
+const ROUNDS = 2;
 const CACHE_KEY = "aw_water_osm_v1";
 const CACHE_DAYS = 30;
 export const CANAL_RADIUS_M = 12000;
@@ -72,16 +76,27 @@ export async function fetchWaterNear(lat, lon, signal) {
   const cached = readCache(k);
   if (cached) return { ...cached, cached: true };
   let lastErr;
-  for (const url of ENDPOINTS) {
-    try {
-      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: query(lat, lon) }), signal });
-      if (!r.ok) throw new Error(`Map data service ${r.status}`);
-      const d = slim(await r.json());
-      writeCache(k, d);
-      return d;
-    } catch (e) {
-      if (e.name === "AbortError") throw e;
-      lastErr = e;
+  for (let round = 0; round < ROUNDS; round++) {
+    if (round) await new Promise((ok) => setTimeout(ok, 3000));
+    for (const url of ENDPOINTS) {
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      const ctl = new AbortController();
+      const stop = () => ctl.abort();
+      const timer = setTimeout(stop, TRY_MS);
+      signal?.addEventListener("abort", stop, { once: true });
+      try {
+        const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: query(lat, lon) }), signal: ctl.signal });
+        if (!r.ok) throw new Error(`Map data service ${r.status}`);
+        const d = slim(await r.json()); // a busy server can answer 200 with an HTML page: json() throws, try the next
+        writeCache(k, d);
+        return d;
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        lastErr = e;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", stop);
+      }
     }
   }
   throw lastErr || new Error("Map data service unavailable");
