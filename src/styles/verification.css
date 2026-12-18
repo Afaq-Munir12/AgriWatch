@@ -69,6 +69,8 @@
 .vf-officer-link { font-size: .72rem; color: color-mix(in oklab, var(--color-ink) 72%, transparent); }
 .vf-officer-link button { color: var(--color-primary); font-weight: 650; }
 .vf-officer-link button:hover { text-decoration: underline; }
+.vf-who-3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 640px) { .vf-who-3 { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .vf-who { grid-template-columns: 1fr; } }
 
 /* Badges + notes */

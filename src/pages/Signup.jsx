@@ -367,33 +367,27 @@ export default function Signup() {
 
               {step === "account" && (
                 <>
-                  {role === "admin" ? (
-                    <div className="vf-optin mb-4">
-                      <div className="vf-optin-head">
-                        <ShieldCheck size={18} className="text-primary shrink-0" />
-                        <div>
-                          <strong className="text-sm">{L("NDMA / PDMA officer registration", "NDMA / PDMA افسر رجسٹریشن")}</strong>
-                          <p>{L("Officer accounts are checked and approved by the AgriWatch team before they open.", "افسر اکاؤنٹ AgriWatch ٹیم کی منظوری کے بعد کھلتے ہیں۔")}</p>
-                        </div>
-                      </div>
-                      <p className="vf-officer-link"><button type="button" onClick={() => { setRole("farmer"); setError(""); }}>{L("← I'm not an officer", "← میں افسر نہیں ہوں")}</button></p>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="auth-label mb-2">{L("Do you grow crops or work on a farm?", "کیا آپ فصل اگاتے ہیں یا کھیت پر کام کرتے ہیں؟")}</p>
-                      <div className="vf-who mb-2">
-                        <button type="button" aria-pressed={role === "farmer"} onMouseDown={addRipple} onClick={() => { setRole("farmer"); setError(""); }} className={role === "farmer" ? "is-on" : ""}>
-                          <strong><Sprout size={16} /> {L("Yes, I farm", "جی ہاں، میں کسان ہوں")}</strong>
-                          <span>{L("My own land, family land, rented land or batai", "اپنی، خاندانی، ٹھیکے کی یا بٹائی کی زمین")}</span>
-                        </button>
-                        <button type="button" aria-pressed={role === "public"} onMouseDown={addRipple} onClick={() => { setRole("public"); setMethod("email"); setError(""); }} className={role === "public" ? "is-on" : ""}>
-                          <strong><Users2 size={16} /> {L("No, drought info for my area", "نہیں، اپنے علاقے کی خشک سالی کی معلومات")}</strong>
-                          <span>{L("Residents, students, NGOs, shopkeepers, media", "رہائشی، طلبہ، این جی او، دکاندار، میڈیا")}</span>
-                        </button>
-                      </div>
-                      <p className="vf-officer-link mb-4">{L("Government officer?", "سرکاری افسر؟")} <button type="button" onClick={() => { setRole("admin"); setError(""); }}>{L("Register as NDMA / PDMA officer", "NDMA / PDMA افسر کے طور پر رجسٹر کریں")}</button></p>
-                    </>
-                  )}
+                  {/* Who is signing up: three equal choices */}
+                  <p className="auth-label mb-2" id="signup-role-label">{L("I am signing up as", "میں اس حیثیت سے رجسٹر ہو رہا ہوں")}</p>
+                  <div className="vf-who vf-who-3 mb-3" role="group" aria-labelledby="signup-role-label">
+                    <button type="button" aria-pressed={role === "farmer"} onMouseDown={addRipple} onClick={() => { setRole("farmer"); setError(""); }} className={role === "farmer" ? "is-on" : ""}>
+                      <strong><Sprout size={16} /> {L("Farmer", "کسان")}</strong>
+                      <span>{L("My own land, family land, rented land or batai", "اپنی، خاندانی، ٹھیکے کی یا بٹائی کی زمین")}</span>
+                    </button>
+                    <button type="button" aria-pressed={role === "public"} onMouseDown={addRipple} onClick={() => { setRole("public"); setMethod("email"); setError(""); }} className={role === "public" ? "is-on" : ""}>
+                      <strong><Users2 size={16} /> {L("General Public", "عام شہری")}</strong>
+                      <span>{L("Residents, students, NGOs, shopkeepers, media", "رہائشی، طلبہ، این جی او، دکاندار، میڈیا")}</span>
+                    </button>
+                    <button type="button" aria-pressed={role === "admin"} onMouseDown={addRipple} onClick={() => { setRole("admin"); setError(""); }} className={role === "admin" ? "is-on" : ""}>
+                      <strong><ShieldCheck size={16} /> {L("NDMA / PDMA Officer", "NDMA / PDMA افسر")}</strong>
+                      <span>{L("Government disaster-management staff", "سرکاری ڈیزاسٹر مینجمنٹ عملہ")}</span>
+                    </button>
+                  </div>
+                  <p className="vf-officer-link mb-4" aria-live="polite">
+                    {role === "farmer" && L("Opens at once. Verification of your land is optional.", "فوراً کھلتا ہے۔ زمین کی تصدیق اختیاری ہے۔")}
+                    {role === "public" && L("Opens at once. No documents or approval needed.", "فوراً کھلتا ہے۔ کسی دستاویز یا منظوری کی ضرورت نہیں۔")}
+                    {role === "admin" && L("Officer accounts are checked and approved by the AgriWatch team before they open.", "افسر اکاؤنٹ AgriWatch ٹیم کی منظوری کے بعد کھلتے ہیں۔")}
+                  </p>
 
                   <div className="auth-method-switch mb-4">
                     <button type="button" onClick={() => { setMethod("email"); setError(""); }} className={method === "email" ? "is-active" : ""}><Mail size={15} /> {t("signupWithEmail")}</button>
