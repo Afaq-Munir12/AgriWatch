@@ -9,7 +9,7 @@ import { useToast } from "./ToastContext";
 const FIELDS_BY_ROLE = {
   farmer: ["name", "phone", "district", "tehsil", "crop", "farmSize"],
   pdma: ["name", "phone", "district"],
-  public: ["name", "phone", "district"],
+  public: ["name", "phone", "district", "tehsil"],
 };
 
 export default function ProfileEditor({ role, className = "" }) {
