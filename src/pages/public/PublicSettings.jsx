@@ -1,6 +1,7 @@
 import Topbar from "../../components/Topbar";
 import { useLanguage } from "../../i18n/LanguageContext";
 import ProfileEditor from "../../components/ProfileEditor";
+import PortalForecast from "../../v3/PortalForecast";
 
 export default function PublicSettings() {
   const { t, lang } = useLanguage();
@@ -21,6 +22,8 @@ export default function PublicSettings() {
           </div>
         </section>
         <ProfileEditor role="public" />
+        {/* Area for the forecast: Home's "Change area" opens this page. */}
+        <PortalForecast role="public" settings />
       </main>
     </>
   );
