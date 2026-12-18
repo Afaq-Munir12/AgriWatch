@@ -1,4 +1,4 @@
-import { v3 } from "../../v3/api";
+import { mapLayer, modeledLocations } from "../../v3/api";
 import {
   useEffect,
   useMemo,
@@ -211,8 +211,35 @@ export default function Alerts() {
         setError("");
 
 
-        const result =
-          await v3("pdma","national").then(x=>({districts:x.items.map(r=>({id:r.loc_id,district:r.name,province:r.province,level:r.level,dist_id:r.dist_id,parent_district:r.district,drought_probability:r.p_drought,drought_probability_percent:r.p_drought*100,risk_level:["Normal","Moderate","Severe"][r.warning_group],prediction_status:"V3 research risk warning · "+r.target_date.slice(0,7),forecast_month:r.target_date}))}));
+        // Straight from the AgriWatch forecast API (the same two calls the maps use):
+        // the full list of 1,340 places, plus this month's V3 forecast for each one.
+        // A place without a forecast row is still listed, so no district goes missing.
+        const [locs, map] = await Promise.all([
+          modeledLocations(),
+          mapLayer("rainfall_drought"),
+        ]);
+        const month = String(map?.month_or_date || "").slice(0, 10);
+        const forecastById = new Map((map?.data || []).map((d) => [d.loc_id, d]));
+        const RISK = { normal: "Normal", drought: "Moderate", severe: "Severe" };
+        const result = {
+          districts: (locs || []).map((r) => {
+            const f = forecastById.get(r.loc_id);
+            const p = Number(f?.p_drought);
+            return {
+              id: r.loc_id,
+              district: r.name,
+              province: r.province,
+              level: r.level,
+              dist_id: r.dist_id,
+              parent_district: r.district,
+              drought_probability: Number.isFinite(p) ? p : 0,
+              drought_probability_percent: Number.isFinite(p) ? p * 100 : 0,
+              risk_level: f ? RISK[f.warning_level] || "Normal" : "Normal",
+              prediction_status: f ? `V3 research risk warning · ${month.slice(0, 7)}` : "No V3 forecast for this place",
+              forecast_month: f ? month : null,
+            };
+          }),
+        };
 
 
         console.log(
